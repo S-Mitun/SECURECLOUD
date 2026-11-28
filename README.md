@@ -2,7 +2,13 @@
 
 > **Security-first cloud storage.** Every upload is analysed by a multi-layer pipeline (magic-byte validation, optional ClamAV signatures, static heuristics, and a LightGBM classifier) before it is stored, shared or served. Verdicts are explained, every security event is recorded, and a SOC console provides application-level incident response.
 
-[![CI](https://github.com/S-Mitun/SECURECLOUD/actions/workflows/ci.yml/badge.svg)](https://github.com/S-Mitun/SECURECLOUD/actions/workflows/ci.yml)
+> 🚀 **Live demo:** **[https://securecloud-xur0.onrender.com](https://securecloud-xur0.onrender.com)**  
+> 🩺 **Health / deployed commit:** [https://securecloud-xur0.onrender.com/health](https://securecloud-xur0.onrender.com/health)  
+> ⏱️ Hosted on Render's free tier: the first visit after ~15 idle minutes takes 30–60 s while the service wakes up. Demo data resets on each redeploy.
+
+[![CI / CD](https://github.com/S-Mitun/SECURECLOUD/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/S-Mitun/SECURECLOUD/actions/workflows/ci.yml)
+[![Live health](https://github.com/S-Mitun/SECURECLOUD/actions/workflows/live-health.yml/badge.svg)](https://github.com/S-Mitun/SECURECLOUD/actions/workflows/live-health.yml)
+[![Live](https://img.shields.io/website?url=https%3A%2F%2Fsecurecloud-xur0.onrender.com%2Fhealthz&label=securecloud-xur0.onrender.com&up_message=online&down_message=sleeping)](https://securecloud-xur0.onrender.com)
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/S-Mitun/SECURECLOUD)
 ![Backend](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white)
 ![Frontend](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Vite-61DAFB?logo=react&logoColor=black)
@@ -15,7 +21,7 @@
 2. [Architecture](#2-architecture)
 3. [Security model](#3-security-model)
 4. [Quick start (local)](#4-quick-start-local)
-5. [Deploying to Render (free)](#5-deploying-to-render-free)
+5. [Deploying to Render (free) & CI/CD](#5-deploying-to-render-free--cicd)
 6. [Configuration](#6-configuration)
 7. [Testing](#7-testing)
 8. [Demo walkthrough](#8-demo-walkthrough)
@@ -35,7 +41,7 @@
 | **Confidential vault** | AES-256-GCM with PBKDF2-derived keys, progressive PIN lockout (30 min → 2 h → permanent) |
 | **Identity** | Session-bound JWTs, real logout/revocation, email or authenticator-app (TOTP) 2FA, password reset, role management |
 | **SOC console** | Dashboards, threat correlation, user risk profiling, SOAR-style policies, IP guard, audit logs, sessions, reports (JSON/CSV/PDF) |
-| **Operations** | `/health` with honest component status, Prometheus `/metrics`, request IDs, structured logs, CI with Docker smoke test |
+| **Operations** | `/health` with honest component status and deployed commit, Prometheus `/metrics`, request IDs, structured logs, CI-gated deploys with live verification |
 
 ## 2. Architecture
 
@@ -81,25 +87,50 @@ python backend/run.py                # http://127.0.0.1:8000  (auto-reload)
 
 For frontend hot-reload, run `npm --prefix frontend run dev` and open http://localhost:5173. Vite proxies `/api` to the backend.
 
-Demo accounts are seeded automatically (configurable, see below):
+Demo accounts are seeded automatically (configurable, see below). These are the **local** defaults; the live deployment uses its own admin password.
 
 | Portal | Email | Password |
 |---|---|---|
 | User | `analyst@securecloud.com` | `UserPass123!` |
 | Admin SOC | `admin@securecloud.com` | `AdminPass123!` |
 
-## 5. Deploying to Render (free)
+## 5. Deploying to Render (free) & CI/CD
 
-The repository includes a Render Blueprint ([`render.yaml`](render.yaml)) and a production [`Dockerfile`](Dockerfile).
+**Production:** <https://securecloud-xur0.onrender.com> (Render free web service, Docker runtime, built from `main`).
 
-1. Push this repository to GitHub.
+### Delivery pipeline
+
+```
+ pull request ──► Backend tests (220+) ─┐
+                  Dependency check      ├─► Docker image boot + smoke test ──► ✅ mergeable
+                  Frontend build ───────┘
+ merge to main ─► same gates ──► Render deploy hook (?ref=<exact SHA>) ──► wait until /health
+                                  reports that SHA ──► live smoke test (19 checks) ──► ✅ production
+ daily 06:17 UTC ─► live smoke test of production (Live health workflow)
+```
+
+- [`ci.yml`](.github/workflows/ci.yml) runs every gate on PRs. On `main` it deploys **the exact commit that passed**, then proves it is live: `/health` reports the deployed `commit` (from Render's `RENDER_GIT_COMMIT`), and [`scripts/smoke_live.py`](scripts/smoke_live.py) checks health, the SPA, security headers, assets and auth boundaries. A failure turns the run red, and **Run workflow** redeploys `main` on demand.
+- [`live-health.yml`](.github/workflows/live-health.yml) smoke-tests production daily. A failure emails the repo owner.
+- [`dependabot.yml`](.github/dependabot.yml) opens weekly update PRs for pip, npm, Docker and Actions. Each one goes through the same gates.
+- The smoke test only makes unauthenticated requests. It never needs credentials or writes data to production.
+
+### One-time setup
+
+1. **Point the service at `main`:** Render → *securecloud* → Settings → Build & Deploy → Branch = `main`. If you deployed from the Blueprint, also set the Blueprint's branch to `main` so `render.yaml` changes sync.
+2. **Let CI deploy:** Render → *securecloud* → Settings → **Deploy Hook** → copy the URL. Then GitHub → *Settings → Secrets and variables → Actions* → **New repository secret** `RENDER_DEPLOY_HOOK_URL` = that URL.
+   Without the secret, the CI deploy job is skipped. Render then deploys `main` by itself once CI passes (`autoDeployTrigger: checksPass` in [`render.yaml`](render.yaml)).
+3. **Set a private admin password:** in the service's *Environment* tab, set `DEMO_ADMIN_PASSWORD`. The default shown below is public, so don't leave it on a public URL.
+
+### Creating your own deployment
+
+1. Fork or push this repository to GitHub.
 2. In Render: **New → Blueprint → select the repo** (or use the *Deploy to Render* button above).
 3. Render generates `JWT_SECRET`, `VAULT_SEALING_KEY` and `METRICS_TOKEN`. It asks for the optional values (`DATABASE_URL`, `S3_*`, SMTP, demo passwords); leave any of them blank to skip.
-4. After the build, open `https://<service>.onrender.com/health`.
+4. After the build, open `https://<service>.onrender.com/health`, then follow the one-time setup above. Change `LIVE_URL` in the two workflow files to your URL.
 
 **Free-tier behaviour you should know about:**
 - The service sleeps after about 15 minutes idle. The first request wakes it (roughly 30–60 s).
-- The container disk is **ephemeral**. Without `DATABASE_URL`/`S3_*` the app runs on SQLite plus local storage that reset on each deploy or restart; demo accounts are re-seeded. For durable data, add a free Postgres ([Supabase](https://supabase.com) or [Neon](https://neon.tech)) via `DATABASE_URL`, and a free bucket ([Cloudflare R2](https://developers.cloudflare.com/r2/)) via `S3_*`.
+- The container disk is **ephemeral**. Without `DATABASE_URL`/`S3_*` the app runs on SQLite plus local storage that reset on each deploy or restart; demo accounts are re-seeded. For durable data, add a free Postgres ([Neon](https://neon.tech), or a *new* [Supabase](https://supabase.com) project) via `DATABASE_URL`, and a bucket ([Cloudflare R2](https://developers.cloudflare.com/r2/)) via `S3_*`.
 - One worker process: the in-memory rate limiter and telemetry counters assume a single instance.
 
 The same image also runs on Fly.io, Koyeb, Railway or plain `docker run -p 8000:8000 -e JWT_SECRET=... securecloud`.
@@ -136,9 +167,15 @@ The suite (`tests/`) runs against a throwaway data directory and never touches y
 - **Route sweep:** every admin route refuses anonymous callers (401) and users (403); every user route refuses anonymous callers; every admin GET returns without a 5xx; new unauthenticated routes fail the build until whitelisted
 - **Platform:** health, headers, SPA fallback, metrics token, env parsing, Render detection
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the suite, the frontend build, and a Docker build that boots the container and probes `/health`.
+GitHub Actions runs the suite, an undeclared-dependency check, the frontend build, and a Docker boot test with the live smoke script on every PR. See [the delivery pipeline](#delivery-pipeline). To run the live smoke test yourself:
+
+```bash
+python scripts/smoke_live.py https://securecloud-xur0.onrender.com
+```
 
 ## 8. Demo walkthrough
+
+Use the [live demo](https://securecloud-xur0.onrender.com) or a local instance.
 
 1. Sign in to the **User Portal** and upload `demo_test_files/clean_quarterly_report.txt`. Verdict: **CLEAN** (~3 %).
 2. Upload `demo_test_files/suspicious_invoice_receipt.pdf.sh`. The double extension and shell indicators score 96 %, the file is **quarantined**, and preview, download and sharing are blocked.
@@ -172,7 +209,8 @@ scanner/          ClamAV client, PE analyser, unified scanner
 ml/               feature engineering, training, registry, trained models
 frontend/         React SPA (Vite + Tailwind)
 tests/            pytest regression suite
-scripts/          dataset/model/demo-fixture generators, DB init, Supabase SQL migration
+scripts/          live smoke test, dataset/model/demo-fixture generators, DB init, Supabase SQL migration
+.github/          CI/CD + daily live-health workflows, Dependabot
 render.yaml       Render Blueprint      Dockerfile  production image
 ```
 

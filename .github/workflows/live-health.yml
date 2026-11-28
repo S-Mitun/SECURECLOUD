@@ -1,0 +1,21 @@
+name: Live health check
+
+# Daily (and on demand) smoke test of the production deployment.
+# A failure here emails the repository owner via GitHub's normal notifications.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Production smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # --wait covers Render free-tier cold starts (the service sleeps when idle)
+      - run: python3 scripts/smoke_live.py https://securecloud-xur0.onrender.com --wait 300

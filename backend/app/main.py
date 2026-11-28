@@ -169,6 +169,9 @@ def _health_payload():
         # HEALTHY = database + ML available. ClamAV is optional and reported separately.
         "health": "HEALTHY" if core_ok else "DEGRADED",
         "version": APP_VERSION,
+        # Deployed git commit (Render sets RENDER_GIT_COMMIT; GIT_COMMIT for other hosts).
+        # CI waits for this to match the pushed SHA before running live smoke tests.
+        "commit": (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "unknown")[:40],
         "environment": ENVIRONMENT,
         "platform": HOSTING_PLATFORM,
         "uptime_seconds": int(time.time() - _STARTED_AT),
