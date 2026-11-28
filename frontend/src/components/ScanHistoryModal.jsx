@@ -38,7 +38,7 @@ export function ScanHistoryModal() {
   if (activeModal !== 'scanHistory' || !modalData) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
       <div className="glass-card max-w-2xl w-full p-6 border border-slate-700 shadow-2xl relative max-h-[85vh] flex flex-col animate-scale-up">
         <button
           onClick={closeModal}
@@ -70,7 +70,7 @@ export function ScanHistoryModal() {
               {historyItems.map((item, idx) => (
                 <div
                   key={idx}
-                  className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-start justify-between gap-3 text-xs shadow"
+                  className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-start justify-between gap-3 text-xs shadow-sm"
                 >
                   <div className="space-y-1.5 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -88,7 +88,7 @@ export function ScanHistoryModal() {
                       <span>{item.scanned_at || item.created_at || 'Recent'}</span>
                     </div>
                   </div>
-                  <div className="text-right font-mono text-[11px] text-sky-400 shrink-0 bg-slate-950 px-2.5 py-1 rounded border border-slate-800">
+                  <div className="text-right font-mono text-[11px] text-sky-400 shrink-0 bg-slate-950 px-2.5 py-1 rounded-sm border border-slate-800">
                     <div className="text-slate-400 text-[10px]">Model:</div>
                     {item.model_version || 'LightGBM v2'}
                   </div>

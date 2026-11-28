@@ -215,7 +215,7 @@ export function PublicShareView() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   autoFocus
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-white text-xs font-mono focus:outline-none focus:border-sky-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-white text-xs font-mono focus:outline-hidden focus:border-sky-500"
                 />
               </div>
             </div>
@@ -311,7 +311,7 @@ export function PublicShareView() {
               href={downloadUrl}
               download={filename}
               title="Download Original File"
-              className="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold flex items-center gap-1 transition shadow"
+              className="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold flex items-center gap-1 transition shadow-sm"
             >
               <Download className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Download</span>
@@ -368,7 +368,7 @@ export function PublicShareView() {
                   <h1 className="text-2xl font-black text-slate-900 tracking-tight">{filename}</h1>
                   <div className="text-xs text-slate-500 mt-1 font-mono">SecureCloud Document Engine • Preserved Structure</div>
                 </div>
-                <span className="px-2.5 py-1 bg-slate-100 text-slate-800 text-xs font-bold rounded border border-slate-300 font-mono">DOCX</span>
+                <span className="px-2.5 py-1 bg-slate-100 text-slate-800 text-xs font-bold rounded-sm border border-slate-300 font-mono">DOCX</span>
               </div>
 
               {viewData?.html_content ? (
@@ -396,7 +396,7 @@ export function PublicShareView() {
                     key={s}
                     onClick={() => setActiveSheet(s)}
                     className={`px-3 py-1 rounded text-xs font-mono font-bold transition ${
-                      activeSheet === s ? 'bg-emerald-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:text-white'
+                      activeSheet === s ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-900 text-slate-400 hover:text-white'
                     }`}
                   >
                     {s}

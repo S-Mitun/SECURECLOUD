@@ -178,7 +178,7 @@ export function SentinelVm() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-sky-500/40 bg-gradient-to-r from-slate-900 via-sky-950/20 to-slate-900 shadow-2xl">
+      <div className="glass-card p-6 border border-sky-500/40 bg-linear-to-r from-slate-900 via-sky-950/20 to-slate-900 shadow-2xl">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="p-3 rounded-xl bg-sky-950/90 border border-sky-500/50 text-sky-400">
@@ -187,7 +187,7 @@ export function SentinelVm() {
             <div>
               <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
                 Sentinel Security Monitoring Console
-                <span className="px-2 py-0.5 bg-sky-950 border border-sky-500/40 text-sky-300 text-[10px] rounded font-mono">
+                <span className="px-2 py-0.5 bg-sky-950 border border-sky-500/40 text-sky-300 text-[10px] rounded-sm font-mono">
                   SECURITY CONSOLE
                 </span>
               </h1>

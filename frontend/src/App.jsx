@@ -40,7 +40,7 @@ export default function App() {
   const isPublicShare = location.pathname.startsWith('/public-share');
 
   return (
-    <div className="min-h-screen bg-[#070a12] text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-cyber-dark text-slate-100 flex flex-col font-sans">
       {!isPublicShare && <Navbar />}
       <main className={`flex-1 ${isPublicShare ? 'p-0 m-0 pb-0 flex flex-col' : 'pb-10'}`}>
         <Routes>

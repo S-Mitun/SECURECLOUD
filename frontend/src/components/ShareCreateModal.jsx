@@ -45,7 +45,7 @@ export function ShareCreateModal({ onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
       <div className="glass-card max-w-md w-full p-6 border border-cyan-500/40 shadow-2xl relative animate-scale-up">
         <button
           onClick={closeModal}
@@ -77,7 +77,7 @@ export function ShareCreateModal({ onSuccess }) {
               <select
                 value={expiresInHours}
                 onChange={(e) => setExpiresInHours(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-hidden focus:border-cyan-500"
               >
                 <option value={1}>1 Hour (Temporary)</option>
                 <option value={6}>6 Hours</option>
@@ -96,7 +96,7 @@ export function ShareCreateModal({ onSuccess }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Leave blank for no password"
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-hidden focus:border-cyan-500"
               />
             </div>
 
@@ -105,7 +105,7 @@ export function ShareCreateModal({ onSuccess }) {
                 type="checkbox"
                 checked={viewOnly}
                 onChange={(e) => setViewOnly(e.target.checked)}
-                className="rounded bg-slate-800 border-slate-700 text-cyan-500 focus:ring-0"
+                className="rounded-sm bg-slate-800 border-slate-700 text-cyan-500 focus:ring-0"
               />
               <span>Restrict to View-Only (Disable Direct Download Button)</span>
             </label>

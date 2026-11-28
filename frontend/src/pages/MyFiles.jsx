@@ -197,7 +197,7 @@ export function MyFiles() {
               onClick={() => setCategory(cat.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
                 category === cat.id
-                  ? 'bg-sky-600 text-white shadow'
+                  ? 'bg-sky-600 text-white shadow-sm'
                   : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
               }`}
             >
@@ -213,7 +213,7 @@ export function MyFiles() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by filename..."
-            className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"
+            className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-1.5 text-xs text-white focus:outline-hidden focus:border-sky-500"
           />
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
         </div>

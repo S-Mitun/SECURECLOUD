@@ -236,7 +236,7 @@ export function FileViewerModal() {
 
           {/* Admin Restricted Confidential Notice */}
           {isAdminBlocked && !loading && (
-            <div className="max-w-lg mx-auto p-8 rounded-2xl glass-card border border-amber-500/50 text-center my-8 shadow-2xl bg-gradient-to-b from-slate-900 to-amber-950/20">
+            <div className="max-w-lg mx-auto p-8 rounded-2xl glass-card border border-amber-500/50 text-center my-8 shadow-2xl bg-linear-to-b from-slate-900 to-amber-950/20">
               <div className="w-16 h-16 bg-amber-950/90 border border-amber-500/50 rounded-2xl flex items-center justify-center mx-auto mb-4 text-amber-400 shadow-lg">
                 <ShieldAlert className="w-8 h-8" />
               </div>
@@ -308,9 +308,9 @@ export function FileViewerModal() {
                     <span>Document View • Pure White Sheet Rendering</span>
                     <div className="flex items-center gap-2">
                       <span>Font Size:</span>
-                      <button onClick={() => setFontSize(Math.max(12, fontSize - 1))} className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-white">-</button>
+                      <button onClick={() => setFontSize(Math.max(12, fontSize - 1))} className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded-sm text-white">-</button>
                       <span>{fontSize}px</span>
-                      <button onClick={() => setFontSize(Math.min(22, fontSize + 1))} className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-white">+</button>
+                      <button onClick={() => setFontSize(Math.min(22, fontSize + 1))} className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded-sm text-white">+</button>
                     </div>
                   </div>
 
@@ -326,7 +326,7 @@ export function FileViewerModal() {
                           SecureCloud Document Engine • {viewData.paragraph_count || viewData.paragraphs?.length || 0} Paragraphs Preserved
                         </div>
                       </div>
-                      <span className="px-2.5 py-1 bg-slate-100 text-slate-800 text-xs font-bold rounded border border-slate-300 font-mono">
+                      <span className="px-2.5 py-1 bg-slate-100 text-slate-800 text-xs font-bold rounded-sm border border-slate-300 font-mono">
                         DOCX
                       </span>
                     </div>
@@ -493,7 +493,7 @@ export function FileViewerModal() {
 
               {/* 7. Audio Player */}
               {(isAudio || (viewData.format === 'STREAMABLE_MEDIA' && isAudio) || viewData.format === 'AUDIO_PLAYER') && (
-                <div className="glass-card max-w-lg mx-auto p-8 text-center my-8 border border-pink-500/30 bg-gradient-to-b from-slate-900 to-pink-950/20">
+                <div className="glass-card max-w-lg mx-auto p-8 text-center my-8 border border-pink-500/30 bg-linear-to-b from-slate-900 to-pink-950/20">
                   <Music className="w-16 h-16 text-pink-400 mx-auto mb-4 animate-pulse" />
                   <h4 className="font-bold text-white text-base mb-1">{filename}</h4>
                   <div className="text-xs text-slate-400 font-mono mb-6">Original High-Fidelity Audio Stream</div>

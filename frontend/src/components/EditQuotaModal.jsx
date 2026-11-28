@@ -26,7 +26,7 @@ export function EditQuotaModal({ onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
       <div className="glass-card max-w-md w-full p-6 border border-slate-700 shadow-2xl relative animate-scale-up">
         <button
           onClick={closeModal}
@@ -57,7 +57,7 @@ export function EditQuotaModal({ onSuccess }) {
               step="1"
               value={quotaGb}
               onChange={(e) => setQuotaGb(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-500 font-mono"
+              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-hidden focus:border-sky-500 font-mono"
               required
             />
           </div>

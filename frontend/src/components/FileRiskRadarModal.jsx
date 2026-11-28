@@ -63,7 +63,7 @@ export function FileRiskRadarModal({ file, isOpen, onClose }) {
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-black text-white">File Multi-Factor Risk Radar</h3>
-                <span className="px-2 py-0.5 bg-indigo-950 border border-indigo-500/40 text-indigo-300 text-[10px] rounded font-mono">
+                <span className="px-2 py-0.5 bg-indigo-950 border border-indigo-500/40 text-indigo-300 text-[10px] rounded-sm font-mono">
                   5-FACTOR GAUGE
                 </span>
               </div>

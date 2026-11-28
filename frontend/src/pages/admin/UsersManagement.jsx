@@ -50,7 +50,7 @@ export function UsersManagement() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-sky-500/40 bg-gradient-to-r from-slate-900 via-sky-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="glass-card p-6 border border-sky-500/40 bg-linear-to-r from-slate-900 via-sky-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-sky-950/90 border border-sky-500/50 text-sky-400">
             <Users className="w-8 h-8" />
@@ -58,7 +58,7 @@ export function UsersManagement() {
           <div>
             <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
               Identity & Access Management (IAM)
-              <span className="px-2 py-0.5 bg-sky-950 border border-sky-500/40 text-sky-300 text-[10px] rounded font-mono">
+              <span className="px-2 py-0.5 bg-sky-950 border border-sky-500/40 text-sky-300 text-[10px] rounded-sm font-mono">
                 RBAC ACTIVE
               </span>
             </h1>
@@ -83,7 +83,7 @@ export function UsersManagement() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by username or email address..."
-            className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
+            className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2 text-xs text-white focus:outline-hidden focus:border-sky-500"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
         </div>

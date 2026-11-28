@@ -60,7 +60,7 @@ export function Navbar() {
       {criticalAlert && (
         <div className="siren-banner p-3 px-6 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xl z-50">
           <div className="flex items-center gap-3">
-            <span className="p-1 px-2.5 bg-red-600 font-black rounded text-xs tracking-wider animate-pulse uppercase">
+            <span className="p-1 px-2.5 bg-red-600 font-black rounded-sm text-xs tracking-wider animate-pulse uppercase">
               3-SECOND BASE BREACH ALARM
             </span>
             <span className="text-xs sm:text-sm font-semibold">
@@ -70,14 +70,14 @@ export function Navbar() {
           <div className="flex items-center gap-2 self-end sm:self-auto">
             <button
               onClick={toggleAudioMute}
-              className="p-1 px-3 bg-red-950/90 border border-red-400 rounded text-xs flex items-center gap-1 hover:bg-red-900 text-white font-medium"
+              className="p-1 px-3 bg-red-950/90 border border-red-400 rounded-sm text-xs flex items-center gap-1 hover:bg-red-900 text-white font-medium"
             >
               {isAudioMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               <span>{isAudioMuted ? 'Unmute Alarm' : 'Mute Alarm'}</span>
             </button>
             <button
               onClick={dismissCriticalAlert}
-              className="p-1 px-3 bg-black/50 hover:bg-black/70 border border-white/30 rounded text-xs text-white font-bold"
+              className="p-1 px-3 bg-black/50 hover:bg-black/70 border border-white/30 rounded-sm text-xs text-white font-bold"
             >
               Acknowledge
             </button>
@@ -86,14 +86,14 @@ export function Navbar() {
       )}
 
       {/* Main Navigation Bar */}
-      <header className="border-b border-slate-800 bg-slate-950/95 backdrop-blur sticky top-0 z-40">
+      <header className="border-b border-slate-800 bg-slate-950/95 backdrop-blur-sm sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           {/* Logo & Branding */}
           <Link
             to={isAdmin ? '/admin' : '/my-files'}
             className="flex items-center gap-3 cursor-pointer select-none shrink-0"
           >
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-sky-600 to-cyan-400 p-0.5 shadow-lg shadow-sky-500/20">
+            <div className="w-10 h-10 rounded-lg bg-linear-to-tr from-sky-600 to-cyan-400 p-0.5 shadow-lg shadow-sky-500/20">
               <div className="w-full h-full bg-slate-950 rounded-[7px] flex items-center justify-center">
                 <ShieldCheck className="w-5 h-5 text-sky-400" />
               </div>
@@ -113,7 +113,7 @@ export function Navbar() {
                   <Link
                     to="/admin"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/admin') ? 'bg-cyan-600 text-white shadow' : 'text-cyan-400 hover:bg-cyan-950/40'
+                      isActive('/admin') ? 'bg-cyan-600 text-white shadow-sm' : 'text-cyan-400 hover:bg-cyan-950/40'
                     }`}
                   >
                     <Activity className="w-3.5 h-3.5" /> SOC
@@ -121,7 +121,7 @@ export function Navbar() {
                   <Link
                     to="/admin/sentinel"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/admin/sentinel') ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      isActive('/admin/sentinel') ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <Gauge className="w-3.5 h-3.5" /> Sentinel VM
@@ -129,7 +129,7 @@ export function Navbar() {
                   <Link
                     to="/admin/upload-files"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/admin/upload-files') ? 'bg-sky-600 text-white shadow' : 'text-sky-300 hover:text-white hover:bg-slate-800'
+                      isActive('/admin/upload-files') ? 'bg-sky-600 text-white shadow-sm' : 'text-sky-300 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <UploadCloud className="w-3.5 h-3.5" /> Upload Files for Admin
@@ -137,7 +137,7 @@ export function Navbar() {
                   <Link
                     to="/admin/user-wise-files"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/admin/user-wise-files') ? 'bg-indigo-600 text-white shadow' : 'text-indigo-300 hover:text-white hover:bg-slate-800'
+                      isActive('/admin/user-wise-files') ? 'bg-indigo-600 text-white shadow-sm' : 'text-indigo-300 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <GitBranch className="w-3.5 h-3.5" /> User-Wise Files
@@ -145,7 +145,7 @@ export function Navbar() {
                   <Link
                     to="/admin/users"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/admin/users') ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      isActive('/admin/users') ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <Users className="w-3.5 h-3.5" /> Users
@@ -153,7 +153,7 @@ export function Navbar() {
                   <Link
                     to="/admin/correlation"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/admin/correlation') ? 'bg-rose-600 text-white shadow' : 'text-rose-400 hover:bg-rose-950/40'
+                      isActive('/admin/correlation') ? 'bg-rose-600 text-white shadow-sm' : 'text-rose-400 hover:bg-rose-950/40'
                     }`}
                   >
                     <Network className="w-3.5 h-3.5" /> Threat Correlation
@@ -162,7 +162,7 @@ export function Navbar() {
                   <Link
                     to="/admin/risk-profiling"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/admin/risk-profiling') ? 'bg-purple-600 text-white shadow' : 'text-purple-400 hover:bg-purple-950/40'
+                      isActive('/admin/risk-profiling') ? 'bg-purple-600 text-white shadow-sm' : 'text-purple-400 hover:bg-purple-950/40'
                     }`}
                   >
                     <UserCheck className="w-3.5 h-3.5" /> User Risk Matrix
@@ -170,7 +170,7 @@ export function Navbar() {
                   <Link
                     to="/admin/quarantine"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/admin/quarantine') ? 'bg-rose-700 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      isActive('/admin/quarantine') ? 'bg-rose-700 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <Archive className="w-3.5 h-3.5" /> Quarantine
@@ -178,7 +178,7 @@ export function Navbar() {
                   <Link
                     to="/admin/verified-artifacts"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/admin/verified-artifacts') ? 'bg-emerald-600 text-white shadow' : 'text-emerald-400 hover:text-white hover:bg-emerald-950/40'
+                      isActive('/admin/verified-artifacts') ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-400 hover:text-white hover:bg-emerald-950/40'
                     }`}
                   >
                     <ShieldCheck className="w-3.5 h-3.5" /> Verified Trust
@@ -186,7 +186,7 @@ export function Navbar() {
                   <Link
                     to="/admin/ip-guard"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/admin/ip-guard') ? 'bg-amber-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      isActive('/admin/ip-guard') ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <Shield className="w-3.5 h-3.5" /> IP Guard
@@ -194,7 +194,7 @@ export function Navbar() {
                   <Link
                     to="/admin/sessions"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/admin/sessions') ? 'bg-cyan-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      isActive('/admin/sessions') ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <Key className="w-3.5 h-3.5" /> Sessions
@@ -202,7 +202,7 @@ export function Navbar() {
                   <Link
                     to="/admin/audit-logs"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/admin/audit-logs') ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      isActive('/admin/audit-logs') ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <List className="w-3.5 h-3.5" /> Audit Logs
@@ -213,7 +213,7 @@ export function Navbar() {
                   <Link
                     to="/my-files"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/my-files') ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      isActive('/my-files') ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <HardDrive className="w-3.5 h-3.5" /> My Files
@@ -221,7 +221,7 @@ export function Navbar() {
                   <Link
                     to="/confidential"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/confidential') ? 'bg-amber-600 text-white shadow' : 'text-amber-400 hover:text-white hover:bg-slate-800'
+                      isActive('/confidential') ? 'bg-amber-600 text-white shadow-sm' : 'text-amber-400 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <Lock className="w-3.5 h-3.5" /> Confidential
@@ -229,7 +229,7 @@ export function Navbar() {
                   <Link
                     to="/password-saves"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/password-saves') ? 'bg-amber-600 text-white shadow' : 'text-amber-400 hover:text-white hover:bg-slate-800'
+                      isActive('/password-saves') ? 'bg-amber-600 text-white shadow-sm' : 'text-amber-400 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <KeyRound className="w-3.5 h-3.5" /> Password Saves
@@ -237,7 +237,7 @@ export function Navbar() {
                   <Link
                     to="/shares"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/shares') ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      isActive('/shares') ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <Share2 className="w-3.5 h-3.5" /> Shared Links
@@ -245,7 +245,7 @@ export function Navbar() {
                   <Link
                     to="/recycle-bin"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/recycle-bin') ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      isActive('/recycle-bin') ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Recycle Bin
@@ -253,7 +253,7 @@ export function Navbar() {
                   <Link
                     to="/activity"
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-                      isActive('/activity') ? 'bg-sky-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      isActive('/activity') ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'
                     }`}
                   >
                     <Clock className="w-3.5 h-3.5" /> Activity

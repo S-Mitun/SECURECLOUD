@@ -79,7 +79,7 @@ export function RecycleBin() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-red-500/40 bg-gradient-to-r from-slate-900 via-red-950/20 to-slate-900 shadow-2xl">
+      <div className="glass-card p-6 border border-red-500/40 bg-linear-to-r from-slate-900 via-red-950/20 to-slate-900 shadow-2xl">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="p-3 rounded-xl bg-red-950/90 border border-red-500/50 text-red-400">
@@ -88,7 +88,7 @@ export function RecycleBin() {
             <div>
               <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
                 Secure Recycle Bin
-                <span className="px-2 py-0.5 bg-red-950 border border-red-500/50 text-red-300 text-[10px] rounded font-mono">
+                <span className="px-2 py-0.5 bg-red-950 border border-red-500/50 text-red-300 text-[10px] rounded-sm font-mono">
                   ISOLATED STAGING
                 </span>
               </h1>
@@ -171,13 +171,13 @@ export function RecycleBin() {
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => handleRestore(targetId, displayName)}
-                            className="px-3 py-1.5 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow"
+                            className="px-3 py-1.5 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow-sm"
                           >
                             <RotateCcw className="w-3.5 h-3.5" /> Restore
                           </button>
                           <button
                             onClick={() => handlePermanentDelete(targetId, displayName)}
-                            className="px-3 py-1.5 bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow"
+                            className="px-3 py-1.5 bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow-sm"
                           >
                             <XCircle className="w-3.5 h-3.5" /> Purge
                           </button>
