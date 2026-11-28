@@ -11,8 +11,20 @@
 [![Live](https://img.shields.io/website?url=https%3A%2F%2Fsecurecloud-xur0.onrender.com%2Fhealthz&label=securecloud-xur0.onrender.com&up_message=online&down_message=sleeping)](https://securecloud-xur0.onrender.com)
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/S-Mitun/SECURECLOUD)
 ![Backend](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white)
-![Frontend](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Vite-61DAFB?logo=react&logoColor=black)
+![Frontend](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Vite%208%20%2B%20Tailwind%204-61DAFB?logo=react&logoColor=black)
+![Release](https://img.shields.io/badge/release-v3.1.0-10B981)
 ![ML](https://img.shields.io/badge/ML-LightGBM%20(CPU)-FF6F00)
+
+> 📘 **Plain-language overview for stakeholders and evaluators:** [docs/SecureCloud_Project_Overview_Guide.docx](docs/SecureCloud_Project_Overview_Guide.docx)
+
+### Release status: v3.1.0
+
+| | |
+|---|---|
+| **Production** | <https://securecloud-xur0.onrender.com>, deployed from `main` by Render after CI passes |
+| **Quality gates** | 222 backend tests · route-level RBAC sweep · dependency check · frontend build · Docker boot test · 20-check live smoke test |
+| **Stack** | FastAPI · SQLAlchemy · LightGBM · React 19 · React Router 7 · Vite 8 · Tailwind CSS 4 · Docker (Python 3.11 / Node 26) |
+| **Remaining work** | See [Final things to do](#11-final-things-to-do) |
 
 ---
 
@@ -27,6 +39,7 @@
 8. [Demo walkthrough](#8-demo-walkthrough)
 9. [Honest capability matrix](#9-honest-capability-matrix)
 10. [Project layout](#10-project-layout)
+11. [Final things to do](#11-final-things-to-do)
 
 ---
 
@@ -46,7 +59,7 @@
 ## 2. Architecture
 
 ```
-                 Browser  ──  React 18 SPA (Vite, Tailwind compiled at build time)
+                 Browser  ──  React 19 SPA (Vite 8, Tailwind 4 compiled at build time)
                     │  same-origin REST + session JWT / short-lived signed file links
                     ▼
             FastAPI (single container, serves SPA + /api)
@@ -101,7 +114,7 @@ Demo accounts are seeded automatically (configurable, see below). These are the 
 ### Delivery pipeline
 
 ```
- pull request ──► Backend tests (220+) ─┐
+ pull request ──► Backend tests (222) ──┐
                   Dependency check      ├─► Docker image boot + smoke test ──► ✅ mergeable
                   Frontend build ───────┘
  merge to main ─► same gates ──► Render deploy hook (?ref=<exact SHA>) ──► wait until /health
@@ -116,7 +129,7 @@ Demo accounts are seeded automatically (configurable, see below). These are the 
 
 ### One-time setup
 
-1. **Point the service at `main`:** Render → *securecloud* → Settings → Build & Deploy → Branch = `main`. If you deployed from the Blueprint, also set the Blueprint's branch to `main` so `render.yaml` changes sync.
+1. ✅ **Point the service at `main`:** Render → *securecloud* → Settings → Build & Deploy → Branch = `main` (done for the live service). If you deployed from a Blueprint, also set the Blueprint's branch to `main` so `render.yaml` changes sync.
 2. **Let CI deploy:** Render → *securecloud* → Settings → **Deploy Hook** → copy the URL. Then GitHub → *Settings → Secrets and variables → Actions* → **New repository secret** `RENDER_DEPLOY_HOOK_URL` = that URL.
    Without the secret, the CI deploy job is skipped. Render then deploys `main` by itself once CI passes (`autoDeployTrigger: checksPass` in [`render.yaml`](render.yaml)).
 3. **Set a private admin password:** in the service's *Environment* tab, set `DEMO_ADMIN_PASSWORD`. The default shown below is public, so don't leave it on a public URL.
@@ -155,7 +168,7 @@ All settings come from environment variables. See [`.env.example`](.env.example)
 ## 7. Testing
 
 ```bash
-python -m pytest            # ~220 tests, about 2 minutes
+python -m pytest            # 222 tests, about 2 minutes
 ```
 
 The suite (`tests/`) runs against a throwaway data directory and never touches your `securecloud.db`. It covers:
@@ -207,12 +220,33 @@ backend/app/
   models/ schemas/ config.py database.py main.py
 scanner/          ClamAV client, PE analyser, unified scanner
 ml/               feature engineering, training, registry, trained models
-frontend/         React SPA (Vite + Tailwind)
+frontend/         React 19 SPA (Vite 8 + Tailwind 4)
+docs/             plain-language project overview guide (.docx)
 tests/            pytest regression suite
 scripts/          live smoke test, dataset/model/demo-fixture generators, DB init, Supabase SQL migration
 .github/          CI/CD + daily live-health workflows, Dependabot
 render.yaml       Render Blueprint      Dockerfile  production image
 ```
+
+## 11. Final things to do
+
+The app is feature-complete for its demo scope. These are the remaining steps, in priority order, to run it as a durable service.
+
+**Owner actions (dashboard settings, no code changes):**
+- [ ] **Set a private `DEMO_ADMIN_PASSWORD`** (and `DEMO_USER_PASSWORD`) in Render → Environment. The defaults in this README are public.
+- [ ] **Add the `RENDER_DEPLOY_HOOK_URL` GitHub secret** so CI deploys and live-verifies each tested commit (today Render auto-deploys `main` and the CI deploy step is skipped).
+- [ ] **Enable "Allow auto-merge"** (Settings → General) and a branch protection rule on `main` requiring the CI / CD checks, so Dependabot PRs merge themselves once green.
+- [ ] **Durable data:** set `DATABASE_URL` to a new free Postgres (Neon, or a new Supabase project) and `S3_*` to a bucket (Cloudflare R2). Until then, files and accounts reset on every redeploy or restart.
+- [ ] **Real email:** set `SMTP_*` and `DEMO_INLINE_CODES=false`, so 2FA and reset codes are emailed instead of shown on screen.
+- [ ] **Purge history:** the old SQLite DB and sample uploads (including `.exe` test files) are untracked but still in git history. Scrub them with `git filter-repo` if the repository should be clean.
+
+**Engineering follow-ups:**
+- [ ] Run the regression suite against Postgres in CI (a `services: postgres` job). Today it runs on SQLite, and the Postgres path is untested.
+- [ ] Run a ClamAV sidecar (for example a second Render service or `clamav/clamav` in Docker Compose) so signature scanning shows `AVAILABLE`.
+- [ ] Move rate limiting and counters to Redis before running more than one instance.
+- [ ] Add Alembic migrations in place of `create_all` + the SQLite column patcher.
+- [ ] Split `backend/app/api/soc.py` (~2,000 lines) into focused routers, and add frontend unit tests (Vitest) for the auth, upload and share flows.
+- [ ] Add a settings page for TOTP enrolment (the `/api/auth/2fa/totp/*` API exists; the UI doesn't yet).
 
 ---
 

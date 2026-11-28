@@ -33,7 +33,7 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
-APP_VERSION = "3.0.0"
+APP_VERSION = "3.1.0"
 
 # ---------------------------------------------------------------------------
 # Environment detection
