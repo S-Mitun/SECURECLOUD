@@ -1,32 +1,72 @@
-name: CI
+name: CI / CD
+
+# Pipeline
+#   pull request  -> backend tests + frontend build + Docker image smoke test
+#   push to main  -> the same gates, then deploy that exact commit to Render,
+#                    wait until /health reports it, and smoke-test the live site
+#   manual run    -> "Run workflow" re-deploys the current main through the same gates
+#
+# One-time setup for automatic deploys (otherwise the deploy job is skipped and
+# Render's own "deploy after checks pass" setting from render.yaml is used):
+#   Render -> securecloud service -> Settings -> Deploy Hook -> copy URL
+#   GitHub -> Settings -> Secrets and variables -> Actions -> New secret
+#            RENDER_DEPLOY_HOOK_URL = <that URL>
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  LIVE_URL: https://securecloud-xur0.onrender.com
 
 jobs:
   backend-tests:
     name: Backend regression suite
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            requirements-dev.txt
       - run: sudo apt-get update && sudo apt-get install -y libgomp1
       - run: pip install -r requirements-dev.txt
+      - name: Verify every imported package is declared
+        run: |
+          python - <<'EOF'
+          import ast, pathlib, importlib.util, sys
+          mods = set()
+          for root in ("backend", "ml", "scanner"):
+              for p in pathlib.Path(root).rglob("*.py"):
+                  for n in ast.walk(ast.parse(p.read_text(encoding="utf-8"))):
+                      if isinstance(n, ast.Import):
+                          mods |= {a.name.split(".")[0] for a in n.names}
+                      elif isinstance(n, ast.ImportFrom) and n.module and n.level == 0:
+                          mods.add(n.module.split(".")[0])
+          missing = sorted(m for m in mods - {"backend", "ml", "scanner", "scripts", "tests"}
+                           if importlib.util.find_spec(m) is None)
+          print("missing:", missing)
+          sys.exit(1 if missing else 0)
+          EOF
       - run: python -m pytest -q
 
   frontend-build:
     name: Frontend build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,20 +80,63 @@ jobs:
         working-directory: frontend
 
   docker-image:
-    name: Docker image + container health check
+    name: Docker image + container smoke test
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     needs: [backend-tests, frontend-build]
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t securecloud:ci .
-      - name: Boot container and probe /health
+      - name: Boot container like Render (PORT=10000, 512 MB) and run smoke tests
         run: |
-          docker run -d --name sc -p 8000:8000 -e JWT_SECRET=ci-secret-value-that-is-long-enough securecloud:ci
-          for i in $(seq 1 40); do
-            if curl -fsS http://127.0.0.1:8000/health; then echo; break; fi
-            sleep 3
-          done
-          curl -fsS http://127.0.0.1:8000/health | grep -q '"database":"AVAILABLE"'
-          curl -fsS http://127.0.0.1:8000/ | grep -q '<div id="root">'
+          docker run -d --name sc --memory=512m -p 10000:10000 \
+            -e PORT=10000 -e RENDER=true -e RENDER_GIT_COMMIT=${{ github.sha }} \
+            -e JWT_SECRET=ci-secret-value-that-is-long-enough-1234567890 \
+            securecloud:ci
+          python3 scripts/smoke_live.py http://127.0.0.1:10000 --expect-commit ${{ github.sha }} --wait 180
       - if: failure()
         run: docker logs sc
+
+  deploy:
+    name: Deploy to Render + verify live
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [docker-image]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: ${{ env.LIVE_URL }}
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check deploy hook is configured
+        id: hook
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deploy skipped::RENDER_DEPLOY_HOOK_URL is not set; Render's own auto-deploy (render.yaml autoDeployTrigger: checksPass) will ship this commit. Add the secret to let CI deploy and verify the exact commit."
+          fi
+      - name: Trigger Render deploy of this exact commit
+        if: steps.hook.outputs.enabled == 'true'
+        run: |
+          code=$(curl -sS -o /tmp/hook.json -w "%{http_code}" -X POST "${RENDER_DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}")
+          echo "Render deploy hook responded HTTP $code"
+          test "$code" -ge 200 -a "$code" -lt 300
+      - name: Wait for the new commit to go live, then smoke-test production
+        if: steps.hook.outputs.enabled == 'true'
+        run: python3 scripts/smoke_live.py "$LIVE_URL" --expect-commit "$GITHUB_SHA" --wait 1200
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Production"
+            echo "- URL: $LIVE_URL"
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- Deployed by CI: ${{ steps.hook.outputs.enabled }}"
+          } >> "$GITHUB_STEP_SUMMARY"

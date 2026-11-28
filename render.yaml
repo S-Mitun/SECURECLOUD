@@ -19,7 +19,11 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /health
-    autoDeploy: true
+    branch: main
+    # Deploy only after GitHub Actions CI passes. When the GitHub workflow calls
+    # the service's deploy hook instead (RENDER_DEPLOY_HOOK_URL secret), Render
+    # disables auto-deploys and CI deploys the exact tested commit.
+    autoDeployTrigger: checksPass
     envVars:
       - key: ENVIRONMENT
         value: production

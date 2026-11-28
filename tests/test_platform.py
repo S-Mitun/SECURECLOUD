@@ -19,6 +19,13 @@ def test_health_reports_components(client):
     assert "secret" not in res.text.lower()
 
 
+def test_health_reports_deployed_commit(client, monkeypatch):
+    """CI waits for /health to report the pushed SHA before smoke-testing production."""
+    assert client.get("/health").json()["commit"] == "unknown"
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "0123456789abcdef0123456789abcdef01234567")
+    assert client.get("/health").json()["commit"] == "0123456789abcdef0123456789abcdef01234567"
+
+
 def test_health_aliases(client):
     assert client.get("/api/health").status_code == 200
     assert client.get("/healthz").json() == {"status": "ok"}
