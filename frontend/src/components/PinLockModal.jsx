@@ -37,7 +37,7 @@ export function PinLockModal({ onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
       <div className="glass-card max-w-md w-full p-6 border border-amber-500/40 shadow-2xl relative animate-scale-up">
         <button
           onClick={closeModal}
@@ -71,7 +71,7 @@ export function PinLockModal({ onSuccess }) {
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
                 placeholder="Enter 4-8 digit secure PIN"
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500 font-mono tracking-widest"
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-hidden focus:border-amber-500 font-mono tracking-widest"
                 required
               />
               <button
@@ -89,7 +89,7 @@ export function PinLockModal({ onSuccess }) {
               type="checkbox"
               checked={savePassword}
               onChange={(e) => setSavePassword(e.target.checked)}
-              className="rounded bg-slate-800 border-slate-700 text-amber-500 focus:ring-0"
+              className="rounded-sm bg-slate-800 border-slate-700 text-amber-500 focus:ring-0"
             />
             <span>Save PIN to my Confidential Recovery Vault (Prevents permanent lockout)</span>
           </label>

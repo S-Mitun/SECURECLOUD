@@ -137,7 +137,7 @@ export function PinUnlockModal({ onSuccess }) {
   const locked = isLockedNow();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xs">
       <div className="glass-card max-w-md w-full p-6 border border-amber-500/40 shadow-2xl relative animate-scale-up space-y-4">
         <button
           onClick={closeModal}
@@ -194,7 +194,7 @@ export function PinUnlockModal({ onSuccess }) {
                 disabled={locked || submitting}
                 onChange={(e) => setPin(e.target.value)}
                 placeholder={locked ? 'Vault currently locked' : 'Enter secret PIN'}
-                className="w-full bg-slate-900 border border-slate-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 font-mono tracking-widest"
+                className="w-full bg-slate-900 border border-slate-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-hidden focus:border-amber-500 font-mono tracking-widest"
                 autoFocus={!locked}
                 required
               />

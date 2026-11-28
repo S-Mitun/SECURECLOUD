@@ -191,7 +191,7 @@ export function AdminFileUpload() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fade-in">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-sky-500/40 bg-gradient-to-r from-slate-900 via-sky-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="glass-card p-6 border border-sky-500/40 bg-linear-to-r from-slate-900 via-sky-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-sky-950/90 border border-sky-500/50 text-sky-400">
             <UploadCloud className="w-8 h-8" />
@@ -199,7 +199,7 @@ export function AdminFileUpload() {
           <div>
             <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
               Admin File Ingestion Hub
-              <span className="px-2 py-0.5 bg-sky-950 border border-sky-500/50 text-sky-300 text-[10px] rounded font-mono">
+              <span className="px-2 py-0.5 bg-sky-950 border border-sky-500/50 text-sky-300 text-[10px] rounded-sm font-mono">
                 MULTI-USER DISPATCHER
               </span>
             </h1>
@@ -238,7 +238,7 @@ export function AdminFileUpload() {
                 placeholder="Search username or email..."
                 value={searchUser}
                 onChange={(e) => setSearchUser(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-600 mb-2 focus:outline-none focus:border-sky-500"
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-600 mb-2 focus:outline-hidden focus:border-sky-500"
               />
 
               <select
@@ -248,7 +248,7 @@ export function AdminFileUpload() {
                   setSelectedUserId(newId);
                   loadUserFiles(newId);
                 }}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-white font-mono focus:outline-none focus:border-sky-500"
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-white font-mono focus:outline-hidden focus:border-sky-500"
               >
                 {filteredUsers.map(u => (
                   <option key={u.id} value={u.id}>
@@ -366,7 +366,7 @@ export function AdminFileUpload() {
                 <button
                   onClick={handleStartIngestion}
                   disabled={uploading}
-                  className="w-full py-3 bg-gradient-to-r from-sky-600 via-cyan-600 to-sky-500 hover:from-sky-500 hover:to-cyan-400 text-white rounded-xl text-xs font-bold font-mono tracking-wider uppercase flex items-center justify-center gap-2 shadow-lg transition disabled:opacity-50"
+                  className="w-full py-3 bg-linear-to-r from-sky-600 via-cyan-600 to-sky-500 hover:from-sky-500 hover:to-cyan-400 text-white rounded-xl text-xs font-bold font-mono tracking-wider uppercase flex items-center justify-center gap-2 shadow-lg transition disabled:opacity-50"
                 >
                   {uploading ? (
                     <>
@@ -391,7 +391,7 @@ export function AdminFileUpload() {
                 <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
                   <div
                     style={{ width: `${uploadProgress}%` }}
-                    className="bg-gradient-to-r from-sky-500 to-cyan-400 h-full rounded-full transition-all duration-300"
+                    className="bg-linear-to-r from-sky-500 to-cyan-400 h-full rounded-full transition-all duration-300"
                   ></div>
                 </div>
               </div>
@@ -439,7 +439,7 @@ export function AdminFileUpload() {
                               {file.filename}
                             </span>
                             {file.is_confidential && (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-950/80 text-amber-300 border border-amber-500/40">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[9px] font-bold bg-amber-950/80 text-amber-300 border border-amber-500/40">
                                 <Lock className="w-2.5 h-2.5 text-amber-400" /> CONFIDENTIAL
                               </span>
                             )}
@@ -469,14 +469,14 @@ export function AdminFileUpload() {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => openModal('fileViewer', file)}
-                              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded transition"
+                              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-sm transition"
                               title="Preview Content"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => openModal('adminIngestionDetails', { ...file, target_username: selectedUserObj?.username })}
-                              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded transition"
+                              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-sm transition"
                               title="Inspect Ingestion & Intrinsic Health"
                             >
                               <Info className="w-3.5 h-3.5" />
@@ -484,7 +484,7 @@ export function AdminFileUpload() {
                             <a
                               href="#"
                               onClick={(e) => { e.preventDefault(); fileApi.downloadFile(file.id || file.file_id).catch(err => showToast?.(err.message || 'Download failed.', 'error')); }}
-                              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded transition"
+                              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-sm transition"
                               title="Download File"
                             >
                               <Download className="w-3.5 h-3.5" />
@@ -533,7 +533,7 @@ export function AdminFileUpload() {
                             <FileText className="w-4 h-4 text-sky-400 shrink-0" />
                             <span className="font-bold text-white truncate max-w-[180px]">{item.filename}</span>
                             {item.is_confidential && (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-950/80 text-amber-300 border border-amber-500/40">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[9px] font-bold bg-amber-950/80 text-amber-300 border border-amber-500/40">
                                 <Lock className="w-2.5 h-2.5 text-amber-400" /> CONFIDENTIAL
                               </span>
                             )}
@@ -563,14 +563,14 @@ export function AdminFileUpload() {
                           <div className="flex items-center gap-1">
                             <button
                               onClick={() => openModal('fileViewer', item)}
-                              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded transition"
+                              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-sm transition"
                               title="Preview Content"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => openModal('adminIngestionDetails', item)}
-                              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded transition"
+                              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-sm transition"
                               title="Inspect Ingestion & Intrinsic Health"
                             >
                               <Info className="w-3.5 h-3.5" />

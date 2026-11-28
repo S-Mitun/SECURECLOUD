@@ -36,7 +36,7 @@ export function AdminDashboard() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fade-in">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-cyan-500/40 bg-gradient-to-r from-slate-900 via-cyan-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="glass-card p-6 border border-cyan-500/40 bg-linear-to-r from-slate-900 via-cyan-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-2xl bg-cyan-950/90 border border-cyan-500/50 text-cyan-400">
             <ShieldCheck className="w-8 h-8" />
@@ -44,7 +44,7 @@ export function AdminDashboard() {
           <div>
             <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
               SOC Security Operations & Storage Center
-              <span className="px-2 py-0.5 bg-cyan-950 border border-cyan-500/40 text-cyan-300 text-[10px] rounded font-mono">
+              <span className="px-2 py-0.5 bg-cyan-950 border border-cyan-500/40 text-cyan-300 text-[10px] rounded-sm font-mono">
                 REAL-TIME TELEMETRY
               </span>
             </h1>
@@ -56,7 +56,7 @@ export function AdminDashboard() {
 
         <button
           onClick={() => loadStats(false)}
-          className="p-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 rounded-xl text-xs flex items-center gap-1.5 transition shadow"
+          className="p-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 rounded-xl text-xs flex items-center gap-1.5 transition shadow-sm"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh Telemetry
         </button>
@@ -129,7 +129,7 @@ export function AdminDashboard() {
         <div className="space-y-1.5">
           <div className="w-full bg-slate-900 rounded-full h-3 overflow-hidden border border-slate-800 p-0.5">
             <div
-              className="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 rounded-full transition-all duration-700"
+              className="h-full bg-linear-to-r from-emerald-500 via-teal-500 to-sky-500 rounded-full transition-all duration-700"
               style={{ width: `${Math.min(100, Math.max(2, stats?.storage_percentage || 0))}%` }}
             />
           </div>

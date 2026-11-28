@@ -120,7 +120,7 @@ export function SharedLinks() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-cyan-500/40 bg-gradient-to-r from-slate-900 via-cyan-950/20 to-slate-900 shadow-2xl">
+      <div className="glass-card p-6 border border-cyan-500/40 bg-linear-to-r from-slate-900 via-cyan-950/20 to-slate-900 shadow-2xl">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="p-3 rounded-xl bg-cyan-950/90 border border-cyan-500/50 text-cyan-400">
@@ -129,7 +129,7 @@ export function SharedLinks() {
             <div>
               <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
                 Active Shared Links & Expiring URLs
-                <span className="px-2 py-0.5 bg-cyan-950 border border-cyan-500/50 text-cyan-300 text-[10px] rounded font-mono">
+                <span className="px-2 py-0.5 bg-cyan-950 border border-cyan-500/50 text-cyan-300 text-[10px] rounded-sm font-mono">
                   LIVE 1-SEC COUNTDOWN
                 </span>
               </h1>
@@ -192,15 +192,15 @@ export function SharedLinks() {
                       <td>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {share.is_password_protected ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-950 text-amber-400 border border-amber-500/40">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[10px] font-bold bg-amber-950 text-amber-400 border border-amber-500/40">
                               <Lock className="w-3 h-3" /> Password
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                            <span className="px-2 py-0.5 rounded-sm text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
                               Public
                             </span>
                           )}
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-900 text-slate-400 border border-slate-800">
+                          <span className="px-2 py-0.5 rounded-sm text-[10px] font-mono bg-slate-900 text-slate-400 border border-slate-800">
                             {share.view_only ? 'View Only' : 'Download Enabled'}
                           </span>
                         </div>

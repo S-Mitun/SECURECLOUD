@@ -101,7 +101,7 @@ export function AdminIngestionModal({ onUpdate }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xs">
       <div className="glass-card max-w-3xl w-full p-6 border border-slate-700 shadow-2xl relative max-h-[90vh] flex flex-col animate-scale-up">
         <button
           onClick={closeModal}
@@ -118,7 +118,7 @@ export function AdminIngestionModal({ onUpdate }) {
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               Admin Ingestion Telemetry & Audit
-              <span className="px-2 py-0.5 bg-slate-800 text-slate-300 text-[10px] rounded font-mono border border-slate-700">
+              <span className="px-2 py-0.5 bg-slate-800 text-slate-300 text-[10px] rounded-sm font-mono border border-slate-700">
                 ADMIN DISPATCH AUDIT
               </span>
             </h3>
@@ -137,7 +137,7 @@ export function AdminIngestionModal({ onUpdate }) {
           ) : (
             <>
               {/* Vector Level 1: Ingestion Anomaly Protocol Notice */}
-              <div className="p-4 rounded-xl border bg-gradient-to-r from-red-950/40 via-amber-950/20 to-slate-900 border-red-500/50 space-y-2">
+              <div className="p-4 rounded-xl border bg-linear-to-r from-red-950/40 via-amber-950/20 to-slate-900 border-red-500/50 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <AlertOctagon className="w-4 h-4 text-rose-400 animate-pulse shrink-0" />
@@ -145,7 +145,7 @@ export function AdminIngestionModal({ onUpdate }) {
                       Ingestion Vector Alert: Remote Admin Injection (High Anomaly Risk)
                     </span>
                   </div>
-                  <span className="px-2 py-0.5 rounded bg-rose-950 border border-rose-500 text-rose-300 font-mono font-bold text-[10px]">
+                  <span className="px-2 py-0.5 rounded-sm bg-rose-950 border border-rose-500 text-rose-300 font-mono font-bold text-[10px]">
                     ANOMALY CLASSIFIED
                   </span>
                 </div>

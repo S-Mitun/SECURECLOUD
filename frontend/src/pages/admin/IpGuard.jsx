@@ -63,7 +63,7 @@ export function IpGuard() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-amber-500/40 bg-gradient-to-r from-slate-900 via-amber-950/20 to-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="glass-card p-6 border border-amber-500/40 bg-linear-to-r from-slate-900 via-amber-950/20 to-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-amber-950/90 border border-amber-500/50 text-amber-400">
             <Shield className="w-8 h-8" />
@@ -96,13 +96,13 @@ export function IpGuard() {
             value={newIp}
             onChange={(e) => setNewIp(e.target.value)}
             placeholder="IP Address (e.g. 192.168.1.50)"
-            className="bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
+            className="bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-hidden focus:border-amber-500 font-mono"
             required
           />
           <select
             value={ruleType}
             onChange={(e) => setRuleType(e.target.value)}
-            className="bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500 font-bold"
+            className="bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-hidden focus:border-amber-500 font-bold"
           >
             <option value="BLACKLIST">BLACKLIST (Deny Access)</option>
             <option value="WHITELIST">WHITELIST (Always Allow)</option>
@@ -112,7 +112,7 @@ export function IpGuard() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Rule Description / Origin..."
-            className="bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+            className="bg-slate-900 border border-slate-700 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-hidden focus:border-amber-500"
           />
           <button
             type="submit"

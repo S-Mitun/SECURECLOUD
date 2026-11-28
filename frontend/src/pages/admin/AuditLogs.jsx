@@ -35,7 +35,7 @@ export function AuditLogs() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-slate-700 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="glass-card p-6 border border-slate-700 bg-linear-to-r from-slate-900 via-slate-800 to-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-slate-900 border border-slate-700 text-sky-400">
             <List className="w-8 h-8" />
@@ -63,7 +63,7 @@ export function AuditLogs() {
           <select
             value={filterAction}
             onChange={(e) => setFilterAction(e.target.value)}
-            className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"
+            className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-hidden focus:border-sky-500"
           >
             <option value="">All Actions</option>
             <option value="LOGIN">LOGIN</option>
@@ -81,7 +81,7 @@ export function AuditLogs() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search details or user..."
-            className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"
+            className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-1.5 text-xs text-white focus:outline-hidden focus:border-sky-500"
           />
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
         </div>
@@ -116,7 +116,7 @@ export function AuditLogs() {
                       {new Date(log.created_at || log.timestamp).toLocaleString()}
                     </td>
                     <td>
-                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-sky-300">
+                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-sm bg-slate-900 border border-slate-700 text-sky-300">
                         {log.action}
                       </span>
                     </td>

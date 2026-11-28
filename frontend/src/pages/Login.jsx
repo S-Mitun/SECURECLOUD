@@ -159,7 +159,7 @@ export function Login() {
       <div className="glass-card max-w-md w-full p-6 sm:p-8 border border-slate-800 shadow-2xl relative animate-scale-up">
         {/* Header Branding */}
         <div className="text-center mb-6">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-600 to-cyan-400 p-0.5 mx-auto mb-3 shadow-lg shadow-sky-500/25 flex items-center justify-center">
+          <div className="w-14 h-14 rounded-2xl bg-linear-to-tr from-sky-600 to-cyan-400 p-0.5 mx-auto mb-3 shadow-lg shadow-sky-500/25 flex items-center justify-center">
             <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
               <ShieldCheck className="w-8 h-8 text-sky-400" />
             </div>
@@ -176,7 +176,7 @@ export function Login() {
               type="button"
               onClick={() => setPortal('USER')}
               className={`py-2 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 ${
-                portal === 'USER' ? 'bg-sky-600 text-white shadow' : 'text-slate-400 hover:text-white'
+                portal === 'USER' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
             >
               <User className="w-3.5 h-3.5" /> User Portal
@@ -185,7 +185,7 @@ export function Login() {
               type="button"
               onClick={() => { setPortal('ADMIN'); if (tab === 'register') setTab('login'); }}
               className={`py-2 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 ${
-                portal === 'ADMIN' ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-white'
+                portal === 'ADMIN' ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
             >
               <Shield className="w-3.5 h-3.5" /> Admin SOC Portal
@@ -229,12 +229,12 @@ export function Login() {
         {tab === 'login' && totpPrompt ? (
           <form onSubmit={handleTotpVerifySubmit} className="space-y-4 animate-scale-up">
             {/* Out-of-Band Security Dispatch Card */}
-            <div className="p-4 rounded-xl bg-gradient-to-b from-indigo-950/90 to-slate-950 border border-indigo-500/50 shadow-xl space-y-3">
+            <div className="p-4 rounded-xl bg-linear-to-b from-indigo-950/90 to-slate-950 border border-indigo-500/50 shadow-xl space-y-3">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-indigo-300 uppercase tracking-wider">
                   <Shield className="w-4 h-4 text-indigo-400" /> Two-Factor Verification
                 </span>
-                <span className="px-2 py-0.5 rounded bg-indigo-950 border border-indigo-500/40 text-[10px] text-indigo-300 font-mono font-bold">
+                <span className="px-2 py-0.5 rounded-sm bg-indigo-950 border border-indigo-500/40 text-[10px] text-indigo-300 font-mono font-bold">
                   2FA ENFORCED
                 </span>
               </div>
@@ -253,7 +253,7 @@ export function Login() {
                   <div className="text-[10px] text-amber-300 font-mono flex items-center justify-between">
                     <span>DEMO MODE · NO EMAIL PROVIDER CONFIGURED</span>
                   </div>
-                  <div className="flex items-center justify-between bg-slate-900 px-3 py-1.5 rounded border border-slate-700">
+                  <div className="flex items-center justify-between bg-slate-900 px-3 py-1.5 rounded-sm border border-slate-700">
                     <span className="font-mono text-sm font-bold text-indigo-300 tracking-widest">
                       {totpPrompt.two_factor_code}
                     </span>
@@ -278,7 +278,7 @@ export function Login() {
                   value={totpCode}
                   onChange={(e) => setTotpCode(e.target.value)}
                   placeholder="e.g. 123456"
-                  className="w-full bg-slate-900 border border-indigo-500/50 rounded-lg pl-9 pr-3.5 py-2.5 text-sm text-white font-mono tracking-widest focus:outline-none focus:border-indigo-400 text-center font-bold"
+                  className="w-full bg-slate-900 border border-indigo-500/50 rounded-lg pl-9 pr-3.5 py-2.5 text-sm text-white font-mono tracking-widest focus:outline-hidden focus:border-indigo-400 text-center font-bold"
                   autoFocus
                   required
                 />
@@ -313,7 +313,7 @@ export function Login() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="analyst@securecloud.com"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-hidden focus:border-sky-500"
                   required
                 />
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -337,7 +337,7 @@ export function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-10 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-10 py-2.5 text-xs sm:text-sm text-white focus:outline-hidden focus:border-sky-500"
                   required
                 />
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -358,7 +358,7 @@ export function Login() {
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>Rate Limiting & Threat Protection</span>
               </div>
-              <span className="text-[10px] text-emerald-400 font-mono font-bold bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-500/30">
+              <span className="text-[10px] text-emerald-400 font-mono font-bold bg-emerald-950/60 px-2 py-0.5 rounded-sm border border-emerald-500/30">
                 ACTIVE
               </span>
             </div>
@@ -397,7 +397,7 @@ export function Login() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="cyber_analyst"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-hidden focus:border-sky-500"
                   required
                 />
                 <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -412,7 +412,7 @@ export function Login() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="analyst@securecloud.com"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-hidden focus:border-sky-500"
                   required
                 />
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -427,7 +427,7 @@ export function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-10 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-10 py-2.5 text-xs sm:text-sm text-white focus:outline-hidden focus:border-sky-500"
                   required
                 />
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -448,7 +448,7 @@ export function Login() {
                 <ShieldCheck className="w-4 h-4 text-sky-400" />
                 <span>Account Registration Guard</span>
               </div>
-              <span className="text-[10px] text-sky-400 font-mono font-bold bg-sky-950/60 px-2 py-0.5 rounded border border-sky-500/30">
+              <span className="text-[10px] text-sky-400 font-mono font-bold bg-sky-950/60 px-2 py-0.5 rounded-sm border border-sky-500/30">
                 ACTIVE
               </span>
             </div>
@@ -477,7 +477,7 @@ export function Login() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="analyst@securecloud.com"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-hidden focus:border-sky-500"
                   required
                 />
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -504,7 +504,7 @@ export function Login() {
                   value={resetToken}
                   onChange={(e) => setResetToken(e.target.value)}
                   placeholder="6-digit reset code"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-white font-mono focus:outline-none focus:border-sky-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-white font-mono focus:outline-hidden focus:border-sky-500"
                   required
                 />
                 <Key className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -518,7 +518,7 @@ export function Login() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-10 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-10 py-2.5 text-xs sm:text-sm text-white focus:outline-hidden focus:border-sky-500"
                   required
                 />
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />

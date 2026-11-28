@@ -236,7 +236,7 @@ export function ThreatCorrelation() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-rose-500/40 bg-gradient-to-r from-slate-900 via-rose-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="glass-card p-6 border border-rose-500/40 bg-linear-to-r from-slate-900 via-rose-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-rose-950/90 border border-rose-500/50 text-rose-400">
             <Network className="w-8 h-8" />
@@ -244,7 +244,7 @@ export function ThreatCorrelation() {
           <div>
             <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
               Threat Intelligence Correlation Engine
-              <span className="px-2 py-0.5 bg-rose-950 border border-rose-500/50 text-rose-300 text-[10px] rounded font-mono">
+              <span className="px-2 py-0.5 bg-rose-950 border border-rose-500/50 text-rose-300 text-[10px] rounded-sm font-mono">
                 EVENT-DRIVEN IOC ENGINE
               </span>
             </h1>
@@ -294,14 +294,14 @@ export function ThreatCorrelation() {
       </div>
 
       {/* 4 Selectable Threat Correlation Options Matrix */}
-      <div className="glass-card p-6 border border-slate-700/80 bg-gradient-to-b from-slate-900 via-slate-900/90 to-slate-950 shadow-2xl space-y-5">
+      <div className="glass-card p-6 border border-slate-700/80 bg-linear-to-b from-slate-900 via-slate-900/90 to-slate-950 shadow-2xl space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
           <div>
             <div className="flex items-center gap-2">
               <Sliders className="w-5 h-5 text-rose-400" />
               <h2 className="text-base font-bold text-white tracking-wide flex items-center gap-2">
                 Threat Correlation Strategy & Rule Matrix
-                <span className="px-2 py-0.5 bg-slate-800 border border-slate-700 text-slate-300 text-[10px] rounded font-mono">
+                <span className="px-2 py-0.5 bg-slate-800 border border-slate-700 text-slate-300 text-[10px] rounded-sm font-mono">
                   4 SELECTABLE VECTORS
                 </span>
               </h2>
@@ -318,7 +318,7 @@ export function ThreatCorrelation() {
               onClick={() => selectSingle('OPTION_1')}
               className={`px-2 py-1 rounded-md text-[11px] font-mono font-bold transition border ${
                 selectedOptions.length === 1 && selectedOptions.includes('OPTION_1')
-                  ? 'bg-rose-600 border-rose-500 text-white shadow'
+                  ? 'bg-rose-600 border-rose-500 text-white shadow-sm'
                   : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
               }`}
             >
@@ -329,7 +329,7 @@ export function ThreatCorrelation() {
               onClick={() => selectSingle('OPTION_2')}
               className={`px-2 py-1 rounded-md text-[11px] font-mono font-bold transition border ${
                 selectedOptions.length === 1 && selectedOptions.includes('OPTION_2')
-                  ? 'bg-amber-600 border-amber-500 text-white shadow'
+                  ? 'bg-amber-600 border-amber-500 text-white shadow-sm'
                   : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
               }`}
             >
@@ -340,7 +340,7 @@ export function ThreatCorrelation() {
               onClick={() => selectCombo(['OPTION_1', 'OPTION_2'])}
               className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-bold transition border ${
                 selectedOptions.length === 2 && selectedOptions.includes('OPTION_1') && selectedOptions.includes('OPTION_2')
-                  ? 'bg-rose-600 border-rose-500 text-white shadow'
+                  ? 'bg-rose-600 border-rose-500 text-white shadow-sm'
                   : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
               }`}
             >
@@ -351,7 +351,7 @@ export function ThreatCorrelation() {
               onClick={() => selectCombo(['OPTION_1', 'OPTION_3'])}
               className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-bold transition border ${
                 selectedOptions.length === 2 && selectedOptions.includes('OPTION_1') && selectedOptions.includes('OPTION_3')
-                  ? 'bg-rose-600 border-rose-500 text-white shadow'
+                  ? 'bg-rose-600 border-rose-500 text-white shadow-sm'
                   : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
               }`}
             >
@@ -362,7 +362,7 @@ export function ThreatCorrelation() {
               onClick={selectAll}
               className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-bold transition border ${
                 selectedOptions.length === 4 
-                  ? 'bg-rose-600 border-rose-500 text-white shadow' 
+                  ? 'bg-rose-600 border-rose-500 text-white shadow-sm' 
                   : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
               }`}
             >
@@ -413,7 +413,7 @@ export function ThreatCorrelation() {
                 type="checkbox"
                 checked={filterByOptions}
                 onChange={(e) => setFilterByOptions(e.target.checked)}
-                className="rounded border-slate-700 bg-slate-900 text-rose-600 focus:ring-rose-500 w-3.5 h-3.5"
+                className="rounded-sm border-slate-700 bg-slate-900 text-rose-600 focus:ring-rose-500 w-3.5 h-3.5"
               />
               <span>Filter Clusters by Selected Options</span>
             </label>
@@ -443,7 +443,7 @@ export function ThreatCorrelation() {
                         id={`checkbox-${opt.id}`}
                         checked={isChecked}
                         onChange={() => {}} // Handled by card click
-                        className="rounded border-slate-700 bg-slate-900 text-rose-600 focus:ring-rose-500 w-4 h-4 cursor-pointer"
+                        className="rounded-sm border-slate-700 bg-slate-900 text-rose-600 focus:ring-rose-500 w-4 h-4 cursor-pointer"
                       />
                       <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase font-mono ${
                         opt.id === 'OPTION_1' ? 'bg-rose-950 text-rose-300 border border-rose-500/50' :
@@ -672,7 +672,7 @@ export function ThreatCorrelation() {
                   </div>
 
                   {/* Recommended Mitigation & Action */}
-                  <div className="p-4 rounded-xl bg-gradient-to-r from-rose-950/40 to-slate-950 border border-rose-500/40 space-y-4">
+                  <div className="p-4 rounded-xl bg-linear-to-r from-rose-950/40 to-slate-950 border border-rose-500/40 space-y-4">
                     <div className="flex items-center justify-between">
                       <div className="text-xs font-bold text-rose-300 uppercase font-mono flex items-center gap-1.5">
                         <ShieldAlert className="w-4 h-4 text-rose-400" /> Recommended SOC Mitigation
@@ -718,14 +718,14 @@ export function ThreatCorrelation() {
                                   type="checkbox"
                                   checked={isChecked}
                                   onChange={() => toggleOption(opt.id)}
-                                  className="rounded border-slate-700 bg-slate-900 text-rose-600 focus:ring-rose-500 w-3.5 h-3.5"
+                                  className="rounded-sm border-slate-700 bg-slate-900 text-rose-600 focus:ring-rose-500 w-3.5 h-3.5"
                                 />
                                 <span className="truncate flex items-center gap-1.5">
                                   {isOptMitigated && isClusterResolved && <Check className="w-3 h-3 text-emerald-400" />}
                                   {opt.shortTitle}
                                 </span>
                               </div>
-                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800 font-bold shrink-0 ml-1">
+                              <span className="text-[9px] px-1.5 py-0.5 rounded-sm bg-slate-900 text-slate-400 border border-slate-800 font-bold shrink-0 ml-1">
                                 {domainTag}
                               </span>
                             </label>
@@ -745,7 +745,7 @@ export function ThreatCorrelation() {
                             {projectedScore === 0 ? "Target: 0.0% Neutralized" : `Projected: ${projectedScore}% Threat`}
                           </span>
                           {projectedScore === 0 && (
-                            <span className="px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 text-[10px]">
+                            <span className="px-1.5 py-0.2 rounded-sm bg-emerald-950 text-emerald-300 border border-emerald-500/40 text-[10px]">
                               FULL CONTAINMENT
                             </span>
                           )}
@@ -760,7 +760,7 @@ export function ThreatCorrelation() {
                         <div className="flex items-center gap-2 text-xs font-bold text-emerald-300 font-mono">
                           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                           <span>0.0% THREAT SCORE ACHIEVED — INCIDENT FULLY RESOLVED</span>
-                          <span className="px-2 py-0.5 rounded bg-emerald-900 text-emerald-200 text-[10px] font-mono border border-emerald-400/40">
+                          <span className="px-2 py-0.5 rounded-sm bg-emerald-900 text-emerald-200 text-[10px] font-mono border border-emerald-400/40">
                             EXECUTION COMPLETED
                           </span>
                         </div>
@@ -768,7 +768,7 @@ export function ThreatCorrelation() {
                           All threat vectors have been neutralized to <strong>0.0%</strong>. The correlation engine has stopped asking for mitigation execution as this cluster is fully resolved.
                         </p>
                         <div className="pt-1 flex justify-end">
-                          <div className="px-5 py-2.5 rounded-lg text-xs font-bold font-mono flex items-center gap-2 bg-emerald-950 text-emerald-300 border border-emerald-500/50 shadow">
+                          <div className="px-5 py-2.5 rounded-lg text-xs font-bold font-mono flex items-center gap-2 bg-emerald-950 text-emerald-300 border border-emerald-500/50 shadow-sm">
                             <ShieldCheck className="w-4 h-4 text-emerald-400" />
                             Incident Contained (0.0% Threat — Complete)
                           </div>
@@ -866,7 +866,7 @@ export function ThreatCorrelation() {
 
       {/* Add IOC Modal */}
       {showAddIocModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-fade-in">
           <div className="glass-card max-w-md w-full p-6 border border-slate-700 shadow-2xl relative">
             <button
               onClick={() => setShowAddIocModal(false)}
@@ -886,7 +886,7 @@ export function ThreatCorrelation() {
                   value={newIoc.indicator}
                   onChange={(e) => setNewIoc(prev => ({ ...prev, indicator: e.target.value }))}
                   placeholder="e.g. 198.51.100.42 or SHA-256 hash"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white font-mono focus:outline-none focus:border-rose-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white font-mono focus:outline-hidden focus:border-rose-500"
                   required
                 />
               </div>
@@ -929,7 +929,7 @@ export function ThreatCorrelation() {
                   value={newIoc.malware_family}
                   onChange={(e) => setNewIoc(prev => ({ ...prev, malware_family: e.target.value }))}
                   placeholder="e.g. Cobalt Strike, LockBit, Brute Force Ingress"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-rose-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:outline-hidden focus:border-rose-500"
                 />
               </div>
 
@@ -955,7 +955,7 @@ export function ThreatCorrelation() {
 
       {/* Mitigation Report Modal */}
       {mitigationReport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-fade-in">
           <div className="glass-card max-w-lg w-full p-6 border border-emerald-500/50 shadow-2xl relative space-y-4">
             <button
               onClick={() => setMitigationReport(null)}
@@ -980,7 +980,7 @@ export function ThreatCorrelation() {
                 {(mitigationReport.selected_options || []).map(optId => (
                   <span
                     key={optId}
-                    className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-emerald-950 text-emerald-300 border border-emerald-500/40"
+                    className="px-2 py-0.5 rounded-sm text-[10px] font-bold font-mono bg-emerald-950 text-emerald-300 border border-emerald-500/40"
                   >
                     {optId}
                   </span>

@@ -37,7 +37,7 @@ export function SessionsManagement() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-purple-500/40 bg-gradient-to-r from-slate-900 via-purple-950/20 to-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="glass-card p-6 border border-purple-500/40 bg-linear-to-r from-slate-900 via-purple-950/20 to-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-purple-950/90 border border-purple-500/50 text-purple-400">
             <Key className="w-8 h-8" />
@@ -102,14 +102,14 @@ export function SessionsManagement() {
                       {new Date(s.created_at || Date.now()).toLocaleString()}
                     </td>
                     <td>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-500/40">
+                      <span className="px-2 py-0.5 rounded-sm text-[10px] font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-500/40">
                         ACTIVE
                       </span>
                     </td>
                     <td className="text-right">
                       <button
                         onClick={() => handleRevoke(s.id)}
-                        className="px-3 py-1 bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 rounded text-xs font-semibold flex items-center gap-1 ml-auto"
+                        className="px-3 py-1 bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 rounded-sm text-xs font-semibold flex items-center gap-1 ml-auto"
                       >
                         <XCircle className="w-3.5 h-3.5" /> Revoke
                       </button>

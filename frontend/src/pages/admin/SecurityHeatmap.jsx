@@ -36,7 +36,7 @@ export function SecurityHeatmap() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-teal-500/40 bg-gradient-to-r from-slate-900 via-teal-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="glass-card p-6 border border-teal-500/40 bg-linear-to-r from-slate-900 via-teal-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-teal-950/90 border border-teal-500/50 text-teal-400">
             <Globe2 className="w-8 h-8" />
@@ -44,7 +44,7 @@ export function SecurityHeatmap() {
           <div>
             <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
               Global Geographic Security Heatmap
-              <span className="px-2 py-0.5 bg-teal-950 border border-teal-500/50 text-teal-300 text-[10px] rounded font-mono">
+              <span className="px-2 py-0.5 bg-teal-950 border border-teal-500/50 text-teal-300 text-[10px] rounded-sm font-mono">
                 GEO-TELEMETRY
               </span>
             </h1>
@@ -59,7 +59,7 @@ export function SecurityHeatmap() {
           <select
             value={timeframe}
             onChange={(e) => setTimeframe(e.target.value)}
-            className="px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-300 focus:outline-none focus:border-teal-500"
+            className="px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-300 focus:outline-hidden focus:border-teal-500"
           >
             <option value="1h">Last 1 Hour</option>
             <option value="24h">Last 24 Hours</option>
@@ -69,7 +69,7 @@ export function SecurityHeatmap() {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-300 focus:outline-none focus:border-teal-500"
+            className="px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-300 focus:outline-hidden focus:border-teal-500"
           >
             <option value="all">All Vectors</option>
             <option value="files">Malicious Files Only</option>

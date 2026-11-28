@@ -9,7 +9,7 @@ export function PresentationViewer({ presentationData, data, filename, isFullscr
   const pData = presentationData || data || {};
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [zoom, setZoom] = useState(100);
-  const [viewMode, setViewMode] = useState('projector'); // 'projector' | 'flow' | 'outline'
+  const [viewMode, setViewMode] = useState('projector'); // 'projector' | 'flow' | 'outline-solid'
   const [showThumbnails, setShowThumbnails] = useState(true);
   const [showNotes, setShowNotes] = useState(false);
   const containerRef = useRef(null);
@@ -178,7 +178,7 @@ export function PresentationViewer({ presentationData, data, filename, isFullscr
           // 3. Formatted Table (PDF Document Styling)
           if (el.type === 'TABLE' && el.rows) {
             return (
-              <div key={eIdx} style={style} className="overflow-auto border border-slate-300 rounded shadow-sm bg-white">
+              <div key={eIdx} style={style} className="overflow-auto border border-slate-300 rounded-sm shadow-xs bg-white">
                 <table className="w-full h-full text-xs text-left border-collapse">
                   <tbody>
                     {el.rows.map((row, rIdx) => (
@@ -204,7 +204,7 @@ export function PresentationViewer({ presentationData, data, filename, isFullscr
 
           // 4. Standard Graphic Shape
           if (el.type === 'SHAPE') {
-            return <div key={eIdx} style={style} className="rounded-lg shadow-sm" />;
+            return <div key={eIdx} style={style} className="rounded-lg shadow-xs" />;
           }
 
           return null;
@@ -228,7 +228,7 @@ export function PresentationViewer({ presentationData, data, filename, isFullscr
             <button
               onClick={() => setViewMode('projector')}
               className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1.5 transition ${
-                viewMode === 'projector' ? 'bg-orange-600 text-white shadow' : 'text-slate-400 hover:text-white'
+                viewMode === 'projector' ? 'bg-orange-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
               title="Interactive Slide Projector View"
             >
@@ -237,16 +237,16 @@ export function PresentationViewer({ presentationData, data, filename, isFullscr
             <button
               onClick={() => setViewMode('flow')}
               className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1.5 transition ${
-                viewMode === 'flow' ? 'bg-sky-600 text-white shadow' : 'text-slate-400 hover:text-white'
+                viewMode === 'flow' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
               title="Continuous PDF Multi-Page Vertical Scroll"
             >
               <Columns className="w-3.5 h-3.5" /> Continuous PDF Flow
             </button>
             <button
-              onClick={() => setViewMode('outline')}
+              onClick={() => setViewMode('outline-solid')}
               className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1.5 transition ${
-                viewMode === 'outline' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-white'
+                viewMode === 'outline-solid' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
               title="Structured Text Outline & Reading View"
             >
@@ -269,7 +269,7 @@ export function PresentationViewer({ presentationData, data, filename, isFullscr
 
         {/* Center: Slide Count / Title */}
         <div className="text-xs font-mono font-bold text-white flex items-center gap-2">
-          <span className="px-2 py-0.5 bg-orange-950/80 border border-orange-500/40 text-orange-300 rounded font-bold">
+          <span className="px-2 py-0.5 bg-orange-950/80 border border-orange-500/40 text-orange-300 rounded-sm font-bold">
             PPTX
           </span>
           <span className="truncate max-w-[200px] sm:max-w-xs">{filename}</span>
@@ -279,7 +279,7 @@ export function PresentationViewer({ presentationData, data, filename, isFullscr
 
         {/* Right: Zoom & Notes Controls */}
         <div className="flex items-center gap-1.5">
-          {viewMode !== 'outline' && (
+          {viewMode !== 'outline-solid' && (
             <div className="flex items-center gap-1 bg-slate-950 px-2 py-1 rounded-lg border border-slate-800 text-xs font-mono">
               <button
                 onClick={() => setZoom(Math.max(50, zoom - 15))}
@@ -347,7 +347,7 @@ export function PresentationViewer({ presentationData, data, filename, isFullscr
                     </div>
                     {/* Thumbnail Preview Box */}
                     <div 
-                      className="w-full bg-white rounded border border-slate-300 overflow-hidden shadow-sm flex items-center justify-center p-1"
+                      className="w-full bg-white rounded-sm border border-slate-300 overflow-hidden shadow-xs flex items-center justify-center p-1"
                       style={{ aspectRatio: `${aspectRatio}` }}
                     >
                       <span className="text-[9px] text-slate-900 font-bold text-center truncate">
@@ -365,7 +365,7 @@ export function PresentationViewer({ presentationData, data, filename, isFullscr
 
               {/* Slide Notes Drawer Overlay */}
               {showNotes && currentSlide?.notes && (
-                <div className="absolute bottom-4 left-4 right-4 bg-slate-900/95 border border-amber-500/40 rounded-xl p-4 shadow-2xl backdrop-blur max-h-48 overflow-y-auto">
+                <div className="absolute bottom-4 left-4 right-4 bg-slate-900/95 border border-amber-500/40 rounded-xl p-4 shadow-2xl backdrop-blur-sm max-h-48 overflow-y-auto">
                   <div className="text-xs font-bold text-amber-300 mb-1 flex items-center gap-1.5 font-mono">
                     <MessageSquare className="w-3.5 h-3.5" /> Slide {currentSlideIndex + 1} Speaker Notes
                   </div>
@@ -401,7 +401,7 @@ export function PresentationViewer({ presentationData, data, filename, isFullscr
         )}
 
         {/* 3. STRUCTURED OUTLINE & READING VIEW */}
-        {viewMode === 'outline' && (
+        {viewMode === 'outline-solid' && (
           <div className="flex-1 overflow-y-auto p-4 sm:p-12 flex justify-center bg-slate-900/60">
             <div className="max-w-4xl w-full bg-white text-slate-950 p-8 sm:p-14 rounded-xl shadow-2xl min-h-full space-y-8" style={{ color: '#0f172a', backgroundColor: '#ffffff' }}>
               <div className="border-b-2 border-slate-200 pb-4 flex items-center justify-between">
@@ -428,7 +428,7 @@ export function PresentationViewer({ presentationData, data, filename, isFullscr
                       {s.outline.map((item, iIdx) => {
                         if (item.is_table && item.table_rows) {
                           return (
-                            <div key={iIdx} className="my-3 overflow-x-auto border border-slate-300 rounded shadow-sm">
+                            <div key={iIdx} className="my-3 overflow-x-auto border border-slate-300 rounded-sm shadow-xs">
                               <table className="w-full text-xs text-left border-collapse font-mono">
                                 <tbody>
                                   {item.table_rows.map((row, rIdx) => (
@@ -507,7 +507,7 @@ export function PresentationViewer({ presentationData, data, filename, isFullscr
             <button
               onClick={() => setCurrentSlideIndex(Math.min(totalSlides - 1, currentSlideIndex + 1))}
               disabled={currentSlideIndex >= totalSlides - 1}
-              className="px-3 py-1.5 bg-orange-600 hover:bg-orange-500 disabled:opacity-40 text-white rounded-lg text-xs font-bold flex items-center gap-1 transition shadow"
+              className="px-3 py-1.5 bg-orange-600 hover:bg-orange-500 disabled:opacity-40 text-white rounded-lg text-xs font-bold flex items-center gap-1 transition shadow-sm"
               title="Next Slide (Right Arrow / Space)"
             >
               <span className="hidden sm:inline">Next</span>

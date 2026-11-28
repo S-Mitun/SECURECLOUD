@@ -52,7 +52,7 @@ export function VerifiedArtifacts() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-emerald-500/40 bg-gradient-to-r from-slate-900 via-emerald-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="glass-card p-6 border border-emerald-500/40 bg-linear-to-r from-slate-900 via-emerald-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-emerald-950/90 border border-emerald-500/50 text-emerald-400">
             <ShieldCheck className="w-8 h-8" />
@@ -60,7 +60,7 @@ export function VerifiedArtifacts() {
           <div>
             <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
               Server Verified-Clean Trust Registry
-              <span className="px-2 py-0.5 bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[10px] rounded font-mono">
+              <span className="px-2 py-0.5 bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[10px] rounded-sm font-mono">
                 SHA-256 IDENTITY
               </span>
             </h1>
@@ -85,7 +85,7 @@ export function VerifiedArtifacts() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by filename, exact SHA-256 hash, or verifying admin..."
-            className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+            className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2 text-xs text-white focus:outline-hidden focus:border-emerald-500"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
         </div>
@@ -149,7 +149,7 @@ export function VerifiedArtifacts() {
                         <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[10px] font-bold font-mono tracking-wider uppercase border ${
                           isRevoked
                             ? 'bg-red-950/80 text-red-400 border-red-500/40'
-                            : 'bg-emerald-950/90 text-emerald-300 border-emerald-500/50 shadow-sm'
+                            : 'bg-emerald-950/90 text-emerald-300 border-emerald-500/50 shadow-xs'
                         }`}>
                           <ShieldCheck className="w-3 h-3 text-emerald-400" />
                           {isRevoked ? 'REVOKED' : 'VERIFIED CLEAN'}

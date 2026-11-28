@@ -110,7 +110,7 @@ export function UserWiseFiles() {
             <div>
               <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
                 User-Wise File Telemetry & Inspection
-                <span className="px-2 py-0.5 bg-indigo-950 border border-indigo-500/40 text-indigo-300 text-[10px] rounded font-mono">
+                <span className="px-2 py-0.5 bg-indigo-950 border border-indigo-500/40 text-indigo-300 text-[10px] rounded-sm font-mono">
                   RBAC Verified
                 </span>
               </h1>
@@ -131,7 +131,7 @@ export function UserWiseFiles() {
             <button
               onClick={() => fileInputRef.current && fileInputRef.current.click()}
               disabled={uploading}
-              className="px-4 py-2 bg-gradient-to-r from-sky-600 to-cyan-500 hover:from-sky-500 hover:to-cyan-400 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg transition"
+              className="px-4 py-2 bg-linear-to-r from-sky-600 to-cyan-500 hover:from-sky-500 hover:to-cyan-400 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg transition"
             >
               {uploading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
               <span>{uploading ? uploadStage || 'Uploading...' : 'Upload Files for Admin'}</span>
@@ -278,7 +278,7 @@ export function UserWiseFiles() {
                                     onClick={() => handleExecuteScan(file)}
                                     disabled={isScanning}
                                     title="Retrigger Real-Time LightGBM Inference"
-                                    className="px-2 py-1 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded text-xs font-bold flex items-center gap-1 transition"
+                                    className="px-2 py-1 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-sm text-xs font-bold flex items-center gap-1 transition"
                                   >
                                     <Cpu className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin' : ''}`} />
                                     <span>{isScanning ? 'Scanning...' : 'Scan'}</span>
@@ -288,7 +288,7 @@ export function UserWiseFiles() {
                                   <button
                                     onClick={() => openModal('fileViewer', file)}
                                     title="View File Content"
-                                    className="p-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded transition"
+                                    className="p-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-sm transition"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
                                   </button>
@@ -297,7 +297,7 @@ export function UserWiseFiles() {
                                   <button
                                     onClick={() => openModal('scanHistory', file)}
                                     title="View Scan & Threat Audit History"
-                                    className="p-1 bg-slate-800 hover:bg-slate-700 text-sky-400 rounded transition"
+                                    className="p-1 bg-slate-800 hover:bg-slate-700 text-sky-400 rounded-sm transition"
                                   >
                                     <History className="w-3.5 h-3.5" />
                                   </button>
@@ -306,7 +306,7 @@ export function UserWiseFiles() {
                                   <button
                                     onClick={() => openModal('securityDetails', file)}
                                     title="Inspect Threat Vector & Heuristics"
-                                    className="p-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded transition"
+                                    className="p-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-sm transition"
                                   >
                                     <ShieldAlert className="w-3.5 h-3.5" />
                                   </button>

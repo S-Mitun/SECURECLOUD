@@ -95,7 +95,7 @@ export function UserRiskProfiling() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-purple-500/40 bg-gradient-to-r from-slate-900 via-purple-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="glass-card p-6 border border-purple-500/40 bg-linear-to-r from-slate-900 via-purple-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-purple-950/90 border border-purple-500/50 text-purple-400">
             <UserCheck className="w-8 h-8" />
@@ -103,7 +103,7 @@ export function UserRiskProfiling() {
           <div>
             <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
               User Risk Profiling Matrix
-              <span className="px-2 py-0.5 bg-purple-950 border border-purple-500/50 text-purple-300 text-[10px] rounded font-mono font-bold">
+              <span className="px-2 py-0.5 bg-purple-950 border border-purple-500/50 text-purple-300 text-[10px] rounded-sm font-mono font-bold">
                 BEHAVIORAL ENGINE
               </span>
             </h1>
@@ -190,24 +190,24 @@ export function UserRiskProfiling() {
                       <div>
                         <div className="text-sm font-bold text-white flex items-center gap-2">
                           {p.username}
-                          <span className="px-1.5 py-0.5 bg-slate-800 border border-slate-700 text-slate-300 text-[10px] rounded uppercase font-mono">
+                          <span className="px-1.5 py-0.5 bg-slate-800 border border-slate-700 text-slate-300 text-[10px] rounded-sm uppercase font-mono">
                             {p.role}
                           </span>
                           {!p.is_active && (
-                            <span className="px-1.5 py-0.5 bg-rose-950 border border-rose-500/50 text-rose-300 text-[10px] rounded font-mono font-bold">
+                            <span className="px-1.5 py-0.5 bg-rose-950 border border-rose-500/50 text-rose-300 text-[10px] rounded-sm font-mono font-bold">
                               LOCKED DOWN
                             </span>
                           )}
                           {p.risk_level === 'LOW' || p.risk_score < 25 ? (
-                            <span className="px-1.5 py-0.5 bg-slate-900 border border-slate-800 text-slate-400 text-[10px] rounded font-mono">
+                            <span className="px-1.5 py-0.5 bg-slate-900 border border-slate-800 text-slate-400 text-[10px] rounded-sm font-mono">
                               2FA STOPPED (LOW RISK)
                             </span>
                           ) : p.two_factor_enforced ? (
-                            <span className="px-1.5 py-0.5 bg-emerald-950 border border-emerald-500/50 text-emerald-300 text-[10px] rounded font-mono font-bold flex items-center gap-1">
+                            <span className="px-1.5 py-0.5 bg-emerald-950 border border-emerald-500/50 text-emerald-300 text-[10px] rounded-sm font-mono font-bold flex items-center gap-1">
                               <Shield className="w-2.5 h-2.5" /> 2FA ENFORCED
                             </span>
                           ) : (
-                            <span className="px-1.5 py-0.5 bg-amber-950/60 border border-amber-500/40 text-amber-300 text-[10px] rounded font-mono">
+                            <span className="px-1.5 py-0.5 bg-amber-950/60 border border-amber-500/40 text-amber-300 text-[10px] rounded-sm font-mono">
                               2FA APPLICABLE
                             </span>
                           )}
@@ -316,13 +316,13 @@ export function UserRiskProfiling() {
                           <div key={i} className="p-2 bg-slate-950/90 border border-slate-800/90 rounded-lg text-xs flex items-start justify-between gap-2">
                             <div>
                               <div className="font-mono font-bold text-[11px] text-slate-200 flex items-center gap-1.5">
-                                <AlertTriangle className="w-3 h-3 text-amber-400 flex-shrink-0" />
+                                <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
                                 {f.signal_type}
                                 <span className="text-[10px] text-slate-500 font-normal">({f.category})</span>
                               </div>
                               <div className="text-[10px] text-slate-400 mt-0.5">{f.reason}</div>
                             </div>
-                            <span className="px-1.5 py-0.5 bg-rose-950 border border-rose-500/40 text-rose-400 text-[10px] font-mono font-bold rounded flex-shrink-0">
+                            <span className="px-1.5 py-0.5 bg-rose-950 border border-rose-500/40 text-rose-400 text-[10px] font-mono font-bold rounded-sm shrink-0">
                               +{f.contribution}
                             </span>
                           </div>
@@ -418,7 +418,7 @@ export function UserRiskProfiling() {
 
       {/* Diagnostics & Behavioral Timeline Modal */}
       {selectedUserDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs">
           <div className="glass-card w-full max-w-3xl max-h-[85vh] overflow-y-auto border border-purple-500/50 bg-slate-900 shadow-2xl p-6 space-y-6">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div className="flex items-center gap-3">
@@ -428,7 +428,7 @@ export function UserRiskProfiling() {
                 <div>
                   <h2 className="text-lg font-bold text-white flex items-center gap-2">
                     Behavioral Diagnostics: {selectedUserDetail.username}
-                    <span className="px-2 py-0.5 bg-slate-800 text-slate-300 text-xs rounded font-mono">
+                    <span className="px-2 py-0.5 bg-slate-800 text-slate-300 text-xs rounded-sm font-mono">
                       ID #{selectedUserDetail.user_id}
                     </span>
                   </h2>

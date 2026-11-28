@@ -16,7 +16,7 @@ export function SecurityBadge({ status = 'CLEAN', score = 0, isScanning = false 
 
   if (upper === 'VERIFIED_CLEAN') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-950 text-emerald-300 border border-emerald-500/50 shadow">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-950 text-emerald-300 border border-emerald-500/50 shadow-sm">
         <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
         <span>VERIFIED CLEAN (0%)</span>
       </span>

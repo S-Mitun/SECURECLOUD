@@ -103,7 +103,7 @@ export function SecurityPolicies() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-amber-500/40 bg-gradient-to-r from-slate-900 via-amber-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="glass-card p-6 border border-amber-500/40 bg-linear-to-r from-slate-900 via-amber-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-amber-950/90 border border-amber-500/50 text-amber-400">
             <Zap className="w-8 h-8" />
@@ -111,7 +111,7 @@ export function SecurityPolicies() {
           <div>
             <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
               Automated Security Response Policies Engine
-              <span className="px-2 py-0.5 bg-amber-950 border border-amber-500/50 text-amber-300 text-[10px] rounded font-mono">
+              <span className="px-2 py-0.5 bg-amber-950 border border-amber-500/50 text-amber-300 text-[10px] rounded-sm font-mono">
                 SOAR AUTOMATION
               </span>
             </h1>
@@ -213,7 +213,7 @@ export function SecurityPolicies() {
                   <div className="text-[10px] text-slate-500 uppercase font-mono">Automated Response Stack:</div>
                   <div className="flex flex-wrap gap-1.5">
                     {p.actions?.map((act, i) => (
-                      <span key={i} className="px-2 py-0.5 bg-slate-950 border border-slate-800 text-[10px] text-amber-300 font-mono rounded">
+                      <span key={i} className="px-2 py-0.5 bg-slate-950 border border-slate-800 text-[10px] text-amber-300 font-mono rounded-sm">
                         ⚡ {act}
                       </span>
                     ))}
@@ -235,7 +235,7 @@ export function SecurityPolicies() {
                     <button
                       onClick={() => handleManualTrigger(p.id)}
                       disabled={runningPolicyId === p.id}
-                      className="px-2.5 py-1 bg-amber-950/80 hover:bg-amber-900 border border-amber-500/40 text-amber-300 hover:text-white rounded-lg text-xs font-bold flex items-center gap-1 transition shadow"
+                      className="px-2.5 py-1 bg-amber-950/80 hover:bg-amber-900 border border-amber-500/40 text-amber-300 hover:text-white rounded-lg text-xs font-bold flex items-center gap-1 transition shadow-sm"
                       title="Test & Execute Defense Routine"
                     >
                       {runningPolicyId === p.id ? (
@@ -277,7 +277,7 @@ export function SecurityPolicies() {
 
       {/* Create Policy Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="glass-card p-6 max-w-lg w-full border border-amber-500/50 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="font-bold text-white text-base flex items-center gap-2">
@@ -297,7 +297,7 @@ export function SecurityPolicies() {
                   value={newPolicy.name}
                   onChange={(e) => setNewPolicy({ ...newPolicy, name: e.target.value })}
                   required
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-hidden focus:border-amber-500"
                 />
               </div>
 
@@ -309,7 +309,7 @@ export function SecurityPolicies() {
                   value={newPolicy.description}
                   onChange={(e) => setNewPolicy({ ...newPolicy, description: e.target.value })}
                   required
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-hidden focus:border-amber-500"
                 />
               </div>
 
@@ -319,7 +319,7 @@ export function SecurityPolicies() {
                   <select
                     value={newPolicy.trigger_type}
                     onChange={(e) => setNewPolicy({ ...newPolicy, trigger_type: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono focus:outline-none focus:border-amber-500"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono focus:outline-hidden focus:border-amber-500"
                   >
                     <option value="MALICIOUS_BURST">Malicious File Burst</option>
                     <option value="BRUTE_FORCE_IP">Brute Force Auth Attack</option>
@@ -333,7 +333,7 @@ export function SecurityPolicies() {
                   <select
                     value={newPolicy.severity}
                     onChange={(e) => setNewPolicy({ ...newPolicy, severity: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono focus:outline-none focus:border-amber-500"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono focus:outline-hidden focus:border-amber-500"
                   >
                     <option value="CRITICAL">CRITICAL</option>
                     <option value="HIGH">HIGH</option>
@@ -364,7 +364,7 @@ export function SecurityPolicies() {
 
       {/* Policy Execution History Modal */}
       {viewingHistory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-fade-in">
           <div className="glass-card max-w-2xl w-full border border-amber-500/40 shadow-2xl p-6 relative space-y-4 animate-scale-up max-h-[85vh] flex flex-col">
             <button
               onClick={() => setViewingHistory(null)}
@@ -395,11 +395,11 @@ export function SecurityPolicies() {
                   <div className="text-slate-300">Target: <span className="text-white font-semibold">{log.target}</span></div>
                   <div className="text-slate-400 text-[11px] leading-relaxed">{log.details}</div>
                   <div className="flex items-center gap-1.5 pt-1">
-                    <span className="px-1.5 py-0.2 bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[10px] rounded">
+                    <span className="px-1.5 py-0.2 bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[10px] rounded-sm">
                       SUCCESS
                     </span>
                     {log.actions_applied?.map((act, i) => (
-                      <span key={i} className="px-1.5 py-0.2 bg-slate-900 border border-slate-700 text-slate-300 text-[10px] rounded">
+                      <span key={i} className="px-1.5 py-0.2 bg-slate-900 border border-slate-700 text-slate-300 text-[10px] rounded-sm">
                         {act}
                       </span>
                     ))}

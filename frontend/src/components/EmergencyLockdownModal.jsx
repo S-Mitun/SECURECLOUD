@@ -54,7 +54,7 @@ export function EmergencyLockdownModal({ isOpen, onClose }) {
             <div>
               <h3 className="text-lg font-black text-white flex items-center gap-2">
                 Emergency Account Lockdown
-                <span className="px-2 py-0.5 bg-rose-950 border border-rose-500/40 text-rose-300 text-[10px] rounded font-mono">
+                <span className="px-2 py-0.5 bg-rose-950 border border-rose-500/40 text-rose-300 text-[10px] rounded-sm font-mono">
                   DEFENSE PROTOCOL
                 </span>
               </h3>
@@ -129,7 +129,7 @@ export function EmergencyLockdownModal({ isOpen, onClose }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-white focus:outline-none focus:border-rose-500"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-3 py-2.5 text-white focus:outline-hidden focus:border-rose-500"
                 />
               </div>
             </div>
@@ -139,7 +139,7 @@ export function EmergencyLockdownModal({ isOpen, onClose }) {
                 type="checkbox"
                 checked={acknowledged}
                 onChange={(e) => setAcknowledged(e.target.checked)}
-                className="mt-0.5 rounded bg-slate-900 border-slate-700 text-rose-500 focus:ring-0"
+                className="mt-0.5 rounded-sm bg-slate-900 border-slate-700 text-rose-500 focus:ring-0"
               />
               <span className="text-slate-300 text-[11px] leading-snug">
                 I understand that this action will terminate my active sessions, revoke external sharing, and lockdown this repository.

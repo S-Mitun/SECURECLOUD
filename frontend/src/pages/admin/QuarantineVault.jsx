@@ -96,7 +96,7 @@ export function QuarantineVault() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header Banner */}
-      <div className="glass-card p-6 border border-rose-500/40 bg-gradient-to-r from-slate-900 via-rose-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="glass-card p-6 border border-rose-500/40 bg-linear-to-r from-slate-900 via-rose-950/20 to-slate-900 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-xl bg-rose-950/90 border border-rose-500/50 text-rose-400">
             <Archive className="w-8 h-8" />
@@ -104,7 +104,7 @@ export function QuarantineVault() {
           <div>
             <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
               Quarantine & Threat Command Center
-              <span className="px-2 py-0.5 bg-rose-950 border border-rose-500/40 text-rose-300 text-[10px] rounded font-mono">
+              <span className="px-2 py-0.5 bg-rose-950 border border-rose-500/40 text-rose-300 text-[10px] rounded-sm font-mono">
                 ISOLATION & MITIGATION
               </span>
             </h1>
@@ -199,7 +199,7 @@ export function QuarantineVault() {
                       </td>
 
                       <td>
-                        <span className="px-2 py-0.5 bg-slate-900 border border-rose-500/40 text-rose-300 text-[10px] font-mono rounded">
+                        <span className="px-2 py-0.5 bg-slate-900 border border-rose-500/40 text-rose-300 text-[10px] font-mono rounded-sm">
                           {item.classification || 'HIGH_CONFIDENCE_MALWARE'}
                         </span>
                       </td>
@@ -219,7 +219,7 @@ export function QuarantineVault() {
                       <div
                         style={{ width: `${Math.min(100, Math.max(5, score))}%` }}
                         className={`h-full rounded-full transition-all duration-300 ${
-                          score >= 70 ? 'bg-rose-500 shadow-rose-500/50 shadow' : score >= 40 ? 'bg-amber-500' : 'bg-emerald-500'
+                          score >= 70 ? 'bg-rose-500 shadow-rose-500/50 shadow-sm' : score >= 40 ? 'bg-amber-500' : 'bg-emerald-500'
                         }`}
                       ></div>
                     </div>
@@ -234,7 +234,7 @@ export function QuarantineVault() {
                       </td>
 
                       <td>
-                        <span className="px-2 py-0.5 bg-rose-950 border border-rose-500/50 text-rose-300 text-[10px] font-mono rounded">
+                        <span className="px-2 py-0.5 bg-rose-950 border border-rose-500/50 text-rose-300 text-[10px] font-mono rounded-sm">
                           {item.mitigation_status || 'ISOLATED'}
                         </span>
                       </td>
