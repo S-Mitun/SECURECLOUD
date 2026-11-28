@@ -76,3 +76,17 @@ def test_content_disposition_is_header_safe():
     value = content_disposition("attachment", 'evil"\r\nX-Injected: 1.txt')
     assert "\r" not in value and "\n" not in value
     assert value.startswith('attachment; filename="')
+
+
+def test_every_backend_module_compiles():
+    """Unimported modules escape the other tests; make sure none of them is broken."""
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parent.parent
+    broken = []
+    for package in ("backend", "ml", "scanner", "scripts"):
+        for path in (root / package).rglob("*.py"):
+            try:
+                compile(path.read_text(encoding="utf-8"), str(path), "exec")
+            except SyntaxError as exc:
+                broken.append(f"{path.relative_to(root)}:{exc.lineno} {exc.msg}")
+    assert broken == []

@@ -76,6 +76,11 @@ class SupabaseService:
             with urllib.request.urlopen(req, timeout=5) as response:
                 data = json.loads(response.read().decode("utf-8"))
                 return {"status": "SUCCESS", "synced": True, "session": data}
+        except urllib.error.HTTPError as e:
+            return {"status": "AUTH_FAILED", "synced": False, "error": f"HTTP {e.code}"}
+        except Exception as e:
+            return {"status": "NETWORK_ERROR", "synced": False, "error": str(e)}
+
     @staticmethod
     def recover_password(email: str) -> Dict[str, Any]:
         """Initiates Supabase Auth password reset email."""
