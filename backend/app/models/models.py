@@ -432,3 +432,16 @@ class ThreatFeedSync(Base):
     records_updated = Column(Integer, default=0)
     records_failed = Column(Integer, default=0)
     error = Column(Text, nullable=True)
+
+
+class PasswordResetToken(Base):
+    """Single-use, hashed password reset codes (raw code is never stored)."""
+    __tablename__ = "password_reset_tokens"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    token_hash = Column(String(128), nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    expires_at = Column(DateTime, nullable=False)
+    used_at = Column(DateTime, nullable=True)
+    attempts = Column(Integer, default=0)

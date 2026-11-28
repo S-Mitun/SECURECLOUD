@@ -21,12 +21,26 @@ export const fileApi = {
     return await apiClient(`/api/files/${fileId}/view`);
   },
 
-  getDownloadUrl: (fileId) => {
-    return `${API_BASE_URL}/api/files/${fileId}/download`;
+  /**
+   * Returns a short-lived signed URL for streaming or downloading a file.
+   * Browser elements (<img>, <video>, <iframe>, downloads) cannot send the
+   * Authorization header, so the API issues a narrow-scope link token instead.
+   */
+  getSignedLink: async (fileId, purpose = 'stream') => {
+    const res = await apiClient(`/api/files/${fileId}/link?purpose=${purpose}`);
+    return `${API_BASE_URL}${res.url}`;
   },
 
-  getStreamUrl: (fileId) => {
-    return `${API_BASE_URL}/api/files/${fileId}/stream`;
+  getStreamUrl: async (fileId) => fileApi.getSignedLink(fileId, 'stream'),
+
+  downloadFile: async (fileId) => {
+    const url = await fileApi.getSignedLink(fileId, 'download');
+    const a = document.createElement('a');
+    a.href = url;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   },
 
   renameFile: async (fileId, new_filename) => {

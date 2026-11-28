@@ -21,12 +21,17 @@ import mammoth
 from backend.app.database import get_db
 from backend.app.models.models import User, FileRecord, FileVersion, SecurityScan, RecycleBinItem, QuarantineFile, VerifiedCleanArtifact
 from backend.app.schemas.schemas import FileResponse, FileRenameRequest, ThreatScanResponse
-from backend.app.security.auth_utils import get_current_user
+from backend.app.security.auth_utils import (
+    get_current_user, get_optional_user, is_admin_role,
+    create_file_link_token, decode_scoped_token, TOKEN_TYPE_FILE_LINK,
+)
+from backend.app.config import MAX_UPLOAD_SIZE_BYTES, FILE_LINK_EXPIRE_MINUTES
+from backend.app.services.content_delivery import build_file_response
 from backend.app.security.ip_guard import get_client_ip
 from backend.app.services.storage_service import (
     compute_hashes, format_size, sanitize_filename, generate_storage_path, resolve_storage_path,
     recalculate_user_storage, get_user_storage_metrics, ensure_physical_file,
-    save_file_bytes, read_file_bytes, generate_file_presigned_url
+    save_file_bytes, read_file_bytes, generate_file_presigned_url, load_file_bytes
 )
 from backend.app.services.quarantine_service import QuarantineService
 from backend.app.services.audit_service import AuditService
@@ -63,11 +68,16 @@ async def upload_file(
     and quarantines if malicious. Original file bytes are NEVER modified.
     """
     client_ip = get_client_ip(request)
-    raw_bytes = await file.read()
+    raw_bytes = await file.read(MAX_UPLOAD_SIZE_BYTES + 1)
     file_size = len(raw_bytes)
 
     if file_size == 0:
         raise HTTPException(status_code=400, detail="Cannot upload empty file.")
+    if file_size > MAX_UPLOAD_SIZE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File exceeds the {format_size(MAX_UPLOAD_SIZE_BYTES)} upload limit."
+        )
 
     # Live Quota Check
     recalculate_user_storage(db, current_user.id)
@@ -95,8 +105,10 @@ async def upload_file(
     file_id, storage_path = generate_storage_path(ext)
 
     # 1. Check Server Trust Registry for Exact SHA-256 or Filename in Verified Clean Registry
+    # Exact SHA-256 only. Matching by filename would let any file named like a trusted
+    # artifact skip the scanner entirely.
     trusted_artifact = db.query(VerifiedCleanArtifact).filter(
-        (VerifiedCleanArtifact.sha256 == sha256) | (VerifiedCleanArtifact.original_filename == clean_filename),
+        VerifiedCleanArtifact.sha256 == sha256,
         VerifiedCleanArtifact.verification_status == "VERIFIED_CLEAN"
     ).first()
 
@@ -539,7 +551,9 @@ async def upload_new_version(
     if f.user_id != current_user.id and current_user.role.upper() != "ADMIN":
         raise HTTPException(status_code=403, detail="Access denied. You do not have permission to upload versions for this file.")
 
-    raw_bytes = await file.read()
+    raw_bytes = await file.read(MAX_UPLOAD_SIZE_BYTES + 1)
+    if len(raw_bytes) > MAX_UPLOAD_SIZE_BYTES:
+        raise HTTPException(status_code=413, detail=f"File exceeds the {format_size(MAX_UPLOAD_SIZE_BYTES)} upload limit.")
     file_size = len(raw_bytes)
     hashes = compute_hashes(raw_bytes)
 
@@ -648,53 +662,82 @@ def restore_file_version(
 # Multi-Format File Viewer & Byte-Exact Downloader
 # =========================================================================
 
-@router.get("/{file_id}/download")
-def download_file(
-    file_id: str,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """
-    Returns the exact original file bytes as an attachment.
-    Blocks files currently in the Recycle Bin and enforces quarantine isolation.
-    """
-    f = db.query(FileRecord).filter(FileRecord.id == file_id).first()
-    if not f:
-        raise HTTPException(status_code=404, detail="File not found.")
-
-    if f.user_id != current_user.id and current_user.role.upper() != "ADMIN":
-        raise HTTPException(status_code=403, detail="Access denied. You do not have permission to download this file.")
-
-    if (f.security_status in ["MALICIOUS", "QUARANTINED"] or getattr(f, "is_quarantined", False)) and current_user.role.upper() != "ADMIN":
+def _authorize_file_access(f: FileRecord, user: User, action: str) -> None:
+    if f.user_id != user.id and not is_admin_role(user):
+        raise HTTPException(status_code=403, detail=f"Access denied. You do not have permission to {action} this file.")
+    if (f.security_status in ["MALICIOUS", "QUARANTINED"]) and not is_admin_role(user):
         raise HTTPException(
             status_code=403,
             detail="Access denied. This file has been isolated into the Quarantine Vault due to malicious threat classification."
         )
-
     if f.is_in_recycle_bin:
-        raise HTTPException(
-            status_code=400,
-            detail="File is currently in the Recycle Bin. Restore the file before viewing or downloading it."
-        )
+        raise HTTPException(status_code=400, detail="File is currently in the Recycle Bin. Restore the file before viewing or downloading it.")
+    if f.is_confidential and f.user_id != user.id:
+        raise HTTPException(status_code=403, detail="Confidential vault files are only accessible to their owner.")
 
-    # Check for S3 presigned URL
-    presigned = generate_file_presigned_url(f.storage_path)
-    if presigned:
-        return {"download_url": presigned, "direct": True}
 
-    f.storage_path = ensure_physical_file(f, db)
+def _resolve_link_user(file_id: str, purpose: str, t: Optional[str], bearer_user: Optional[User], db: Session) -> User:
+    """Accepts either a Bearer session or a signed, short-lived file link token (?t=...)."""
+    if bearer_user:
+        return bearer_user
+    claims = decode_scoped_token(t or "", TOKEN_TYPE_FILE_LINK)
+    if not claims or claims.get("fid") != file_id or claims.get("pur") not in (purpose, "any"):
+        raise HTTPException(status_code=401, detail="A valid session or signed file link is required.")
+    user = db.query(User).filter(User.id == claims.get("uid")).first()
+    if not user or not user.is_active:
+        raise HTTPException(status_code=401, detail="Signed link owner is no longer active.")
+    return user
 
+
+@router.get("/{file_id}/link")
+def get_signed_file_link(
+    file_id: str,
+    purpose: str = "stream",
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Issues a short-lived signed URL for stream or download, so browser elements
+    (<img>, <video>, <a download>) can fetch content without exposing the session token.
+    """
+    if purpose not in ("stream", "download"):
+        raise HTTPException(status_code=400, detail="purpose must be 'stream' or 'download'.")
+    f = db.query(FileRecord).filter(FileRecord.id == file_id).first()
+    if not f:
+        raise HTTPException(status_code=404, detail="File not found.")
+    _authorize_file_access(f, current_user, "access")
+    token = create_file_link_token(f.id, current_user.id, purpose)
+    return {
+        "url": f"/api/files/{f.id}/{purpose}?t={token}",
+        "expires_in_seconds": FILE_LINK_EXPIRE_MINUTES * 60,
+    }
+
+
+@router.get("/{file_id}/download")
+def download_file(
+    file_id: str,
+    request: Request,
+    t: Optional[str] = None,
+    bearer_user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Returns the exact original file bytes as an attachment.
+    Auth: Bearer session, or a signed link from /api/files/{id}/link?purpose=download.
+    """
+    current_user = _resolve_link_user(file_id, "download", t, bearer_user, db)
+    f = db.query(FileRecord).filter(FileRecord.id == file_id).first()
+    if not f:
+        raise HTTPException(status_code=404, detail="File not found.")
+    _authorize_file_access(f, current_user, "download")
+
+    response = build_file_response(f, db, inline=False)
     EventService.record_event(
         db, "FILE_DOWNLOAD", user_id=current_user.id, file_id=f.id,
-        file_hash=f.file_hash, result="SUCCESS", severity="INFO",
+        file_hash=f.file_hash, ip_address=get_client_ip(request), result="SUCCESS", severity="INFO",
         metadata={"filename": f.filename}
     )
-
-    return FastAPIFileResponse(
-        path=f.storage_path,
-        filename=f.filename,
-        media_type=f.mime_type
-    )
+    return response
 
 @router.get("/{file_id}/view")
 def view_file_content(
@@ -733,13 +776,12 @@ def view_file_content(
             detail="File is currently in the Recycle Bin. Restore the file before viewing or downloading it."
         )
 
-    f.storage_path = ensure_physical_file(f, db)
+    raw_bytes = load_file_bytes(f, db)
+    if raw_bytes is None:
+        raise HTTPException(status_code=404, detail="Stored file content is unavailable. It may have been removed from storage.")
 
-    ext = f.extension.lower()
+    ext = (f.extension or "").lower()
     file_size = f.file_size
-
-    with open(f.storage_path, "rb") as fp:
-        raw_bytes = fp.read()
 
     # 1. Plain Text, CSV, JSON, XML, Code
     if ext in [".txt", ".log", ".md", ".py", ".js", ".ts", ".html", ".css", ".sh", ".bat", ".ps1", ".java", ".c", ".cpp", ".sql", ".ini", ".conf", ".yaml", ".yml", ".env"]:
@@ -874,7 +916,7 @@ def view_file_content(
             "filename": f.filename,
             "file_size": file_size,
             "mime_type": f.mime_type,
-            "stream_url": f"/api/files/{f.id}/stream"
+            "stream_url": f"/api/files/{f.id}/stream?t={create_file_link_token(f.id, current_user.id, 'stream')}"
         }
 
     # 7. Executable / Binary Inspector -> Extract Strings & Hex Disassembly
@@ -914,28 +956,17 @@ def view_file_content(
 @router.get("/{file_id}/stream")
 def stream_file(
     file_id: str,
+    t: Optional[str] = None,
+    bearer_user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db)
 ):
-    """Serves media stream inline (PDF, Image, Video, Audio)."""
+    """
+    Serves media inline (PDF, image, video, audio) with Range support.
+    Auth: Bearer session, or a signed link from /api/files/{id}/link?purpose=stream.
+    """
+    current_user = _resolve_link_user(file_id, "stream", t, bearer_user, db)
     f = db.query(FileRecord).filter(FileRecord.id == file_id).first()
-    if not f or f.is_in_recycle_bin:
+    if not f:
         raise HTTPException(status_code=404, detail="File not found.")
-
-    if f.security_status in ["MALICIOUS", "QUARANTINED"] or getattr(f, "is_quarantined", False):
-        raise HTTPException(
-            status_code=403,
-            detail="Access denied. This file has been isolated into the Quarantine Vault due to malicious threat classification."
-        )
-
-    f.storage_path = ensure_physical_file(f, db)
-
-    return FastAPIFileResponse(
-        path=f.storage_path,
-        media_type=f.mime_type,
-        headers={
-            "Content-Disposition": f'inline; filename="{f.filename}"',
-            "Accept-Ranges": "bytes",
-            "X-Frame-Options": "SAMEORIGIN",
-            "Access-Control-Allow-Origin": "*"
-        }
-    )
+    _authorize_file_access(f, current_user, "view")
+    return build_file_response(f, db, inline=True)

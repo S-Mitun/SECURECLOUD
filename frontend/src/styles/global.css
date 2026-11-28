@@ -1,5 +1,8 @@
-/* SecureCloud - Cybersecurity SOC Theme CSS */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+/* SecureCloud - Cybersecurity SOC Theme CSS */
 
 :root {
   --bg-main: #070a12;
@@ -251,3 +254,6 @@ code, pre, .mono {
   70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
   100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
+
+
+@tailwind utilities;

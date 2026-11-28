@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.database import get_db
 from backend.app.models.models import User, SecurityScan, AuditLog, FileRecord
-from backend.app.security.auth_utils import get_current_user
+from backend.app.security.auth_utils import get_current_user, get_current_admin
 from backend.app.services.report_service import ReportService
 from ml.model_registry import ModelRegistry
 
@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api/reports", tags=["Reports"])
 @router.get("/threat-report")
 def export_threat_report(
     format: str = Query("json", pattern="^(pdf|csv|json)$"),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
     """Generates and downloads Threat Intelligence & Scan Report in requested format."""

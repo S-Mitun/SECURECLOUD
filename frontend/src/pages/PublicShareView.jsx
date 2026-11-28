@@ -25,6 +25,9 @@ export function PublicShareView() {
   const [blobStreamUrl, setBlobStreamUrl] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const fetchedRef = useRef(false);
+  // Access token issued by /verify for password-protected shares
+  const [shareToken, setShareToken] = useState(null);
+  const tokenQuery = (tok) => (tok ? `?t=${encodeURIComponent(tok)}` : '');
 
   const loadShare = async () => {
     if (!id) return;
@@ -41,7 +44,7 @@ export function PublicShareView() {
 
       if (!data.is_password_protected) {
         setIsUnlocked(true);
-        loadContent(data);
+        loadContent(data, null);
       }
     } catch (err) {
       setError(err.message || 'Shared link is invalid or expired.');
@@ -50,10 +53,10 @@ export function PublicShareView() {
     }
   };
 
-  const loadContent = async (shareObj) => {
+  const loadContent = async (shareObj, token) => {
     try {
       // 1. Fetch structured metadata
-      const res = await fetch(`${API_BASE_URL}/api/shares/public/${id}/view`);
+      const res = await fetch(`${API_BASE_URL}/api/shares/public/${id}/view${tokenQuery(token)}`);
       if (res.ok) {
         const vData = await res.json();
         setViewData(vData);
@@ -64,7 +67,7 @@ export function PublicShareView() {
 
       // 2. Fetch authentic decrypted blob stream immediately for native browser blob view
       try {
-        const sRes = await fetch(`${API_BASE_URL}/api/shares/public/${id}/stream`);
+        const sRes = await fetch(`${API_BASE_URL}/api/shares/public/${id}/stream${tokenQuery(token)}`);
         if (sRes.ok) {
           const blob = await sRes.blob();
           const bUrl = URL.createObjectURL(blob);
@@ -101,9 +104,12 @@ export function PublicShareView() {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.detail || 'Incorrect password.');
       }
+      const verified = await res.json().catch(() => ({}));
+      const token = verified.access_token || null;
+      setShareToken(token);
       setIsUnlocked(true);
       showToast('Access granted to shared file!', 'success');
-      loadContent(shareInfo);
+      loadContent(shareInfo, token);
     } catch (err) {
       showToast(err.message || 'Incorrect password.', 'error');
     } finally {
@@ -149,7 +155,7 @@ export function PublicShareView() {
     if (blobStreamUrl) {
       window.open(blobStreamUrl, '_blank');
     } else {
-      window.open(`${API_BASE_URL}/api/shares/public/${id}/stream`, '_blank');
+      window.open(`${API_BASE_URL}/api/shares/public/${id}/stream${tokenQuery(shareToken)}`, '_blank');
     }
   };
 
@@ -246,8 +252,8 @@ export function PublicShareView() {
   const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext);
   const isVideo = ['mp4', 'webm', 'ogg', 'mov'].includes(ext);
   const isAudio = ['mp3', 'wav', 'aac', 'flac'].includes(ext);
-  const streamUrl = blobStreamUrl || `${API_BASE_URL}/api/shares/public/${id}/stream`;
-  const downloadUrl = `${API_BASE_URL}/api/shares/public/${id}/download`;
+  const streamUrl = blobStreamUrl || `${API_BASE_URL}/api/shares/public/${id}/stream${tokenQuery(shareToken)}`;
+  const downloadUrl = `${API_BASE_URL}/api/shares/public/${id}/download${tokenQuery(shareToken)}`;
 
   return (
     <div className="w-screen h-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden select-none">

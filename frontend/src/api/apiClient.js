@@ -3,15 +3,14 @@
  * Uses session-bound token storage to ensure login page appears on every fresh browser visit.
  */
 
-const isLocalhost = typeof window !== 'undefined' && 
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (isLocalhost ? 'http://127.0.0.1:8000' : '');
-
-const BASE_URL_CANDIDATES = [
-  API_BASE_URL,
-  ...(isLocalhost ? ['http://127.0.0.1:8000', 'http://localhost:8000', ''] : ['', 'http://127.0.0.1:8000'])
-];
+// The API is always same-origin: in production FastAPI serves the SPA, and in
+// development the Vite dev server proxies /api to the backend (vite.config.js).
+// Set VITE_API_BASE_URL only when hosting the frontend separately from the API.
+const configuredBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+// Loopback values (e.g. a leftover http://127.0.0.1:8000 in frontend/.env) are ignored:
+// they break whenever the app is opened from another origin, and the dev proxy covers them.
+const isLoopback = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(configuredBase);
+export const API_BASE_URL = isLoopback ? '' : configuredBase;
 
 export async function apiClient(endpoint, options = {}) {
   const token = sessionStorage.getItem('sc_token') || localStorage.getItem('sc_token');
@@ -26,27 +25,15 @@ export async function apiClient(endpoint, options = {}) {
     headers['Content-Type'] = 'application/json';
   }
 
-  if (endpoint.startsWith('http')) {
-    return _fetchSingle(endpoint, options, headers, endpoint);
-  }
-
-  let lastError = null;
-  const candidates = Array.from(new Set(BASE_URL_CANDIDATES));
-
-  for (const base of candidates) {
-    const url = `${base}${endpoint}`;
-    try {
-      return await _fetchSingle(url, options, headers, endpoint);
-    } catch (err) {
-      lastError = err;
-      if (err.status && err.status >= 400) {
-        throw err;
-      }
-      console.warn(`Connection to ${url} failed, trying alternative host...`);
+  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
+  try {
+    return await _fetchSingle(url, options, headers, endpoint);
+  } catch (err) {
+    if (!err.status) {
+      err.message = 'Cannot reach the SecureCloud server. Check your connection and try again.';
     }
+    throw err;
   }
-
-  throw lastError || new Error('Failed to connect to SecureCloud backend.');
 }
 
 async function _fetchSingle(url, options, headers, originalEndpoint = '') {

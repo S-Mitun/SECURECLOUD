@@ -1,27 +1,39 @@
 import os
 import sqlite3
+import logging
 from typing import Optional
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./securecloud.db")
-if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
-
-connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
-
-engine = create_engine(
-    DATABASE_URL,
-    connect_args=connect_args,
-    echo=False
+from backend.app.config import (
+    DATABASE_URL, SEED_DEMO_ACCOUNTS,
+    DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASSWORD, DEMO_USER_EMAIL, DEMO_USER_PASSWORD,
 )
+
+logger = logging.getLogger("securecloud.database")
+
+IS_SQLITE = DATABASE_URL.startswith("sqlite")
+
+if IS_SQLITE:
+    engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False}, echo=False)
+else:
+    # Managed Postgres (Supabase / Neon / Render) drops idle connections; pre-ping
+    # and recycle keep the small free-tier pools healthy.
+    engine = create_engine(
+        DATABASE_URL,
+        pool_pre_ping=True,
+        pool_recycle=280,
+        pool_size=int(os.getenv("DB_POOL_SIZE", "5")),
+        max_overflow=int(os.getenv("DB_MAX_OVERFLOW", "5")),
+        echo=False,
+    )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
 def ensure_schema_migrated():
     """Idempotently adds any missing columns and handles dynamic paths."""
-    if not DATABASE_URL.startswith("sqlite"):
+    if not IS_SQLITE:
         return
     db_file = DATABASE_URL.replace("sqlite:///", "")
     if not os.path.exists(db_file):
@@ -105,15 +117,12 @@ def ensure_schema_migrated():
                 if relocated and relocated != qp:
                     cursor.execute("UPDATE quarantine_files SET quarantine_path = ? WHERE id = ?", (relocated, qid))
         except Exception as p_err:
-            print(f"Path auto-relocation notice: {p_err}")
+            logger.warning("Path auto-relocation notice: %s", p_err)
 
         conn.commit()
         conn.close()
     except Exception as e:
-        print(f"Database schema migration notice: {e}")
-
-# Run schema migration check
-ensure_schema_migrated()
+        logger.warning("Database schema migration notice: %s", e)
 
 def get_db():
     """FastAPI database session dependency."""
@@ -124,63 +133,68 @@ def get_db():
         db.close()
 
 def seed_default_users():
-    """Seeds default admin and analyst users if they do not exist."""
+    """Seeds the demo admin and user accounts (controlled by SEED_DEMO_ACCOUNTS)."""
+    if not SEED_DEMO_ACCOUNTS:
+        return
     try:
         import bcrypt
         from backend.app.models.models import User, IPRule
-        
+
         def _hash(pw: str) -> str:
-            salt = bcrypt.gensalt(rounds=12)
-            return bcrypt.hashpw(pw.encode("utf-8"), salt).decode("utf-8")
+            return bcrypt.hashpw(pw.encode("utf-8"), bcrypt.gensalt(rounds=12)).decode("utf-8")
 
         db = SessionLocal()
         try:
-            admin = db.query(User).filter(User.email == "admin@securecloud.com").first()
-            if not admin:
-                admin = User(
+            if not db.query(User).filter(User.email == DEMO_ADMIN_EMAIL).first():
+                db.add(User(
                     username="soc_admin",
-                    email="admin@securecloud.com",
-                    hashed_password=_hash("AdminPass123!"),
+                    email=DEMO_ADMIN_EMAIL,
+                    hashed_password=_hash(DEMO_ADMIN_PASSWORD),
                     role="ADMIN",
                     is_active=True,
                     quota_bytes=50 * 1024 * 1024 * 1024
-                )
-                db.add(admin)
-                print("Seeded default admin: admin@securecloud.com")
+                ))
+                logger.info("Seeded demo admin: %s", DEMO_ADMIN_EMAIL)
 
-            analyst = db.query(User).filter(User.email == "analyst@securecloud.com").first()
-            if not analyst:
-                analyst = User(
+            if not db.query(User).filter(User.email == DEMO_USER_EMAIL).first():
+                db.add(User(
                     username="security_analyst",
-                    email="analyst@securecloud.com",
-                    hashed_password=_hash("UserPass123!"),
+                    email=DEMO_USER_EMAIL,
+                    hashed_password=_hash(DEMO_USER_PASSWORD),
                     role="USER",
                     is_active=True,
                     quota_bytes=10 * 1024 * 1024 * 1024
-                )
-                db.add(analyst)
-                print("Seeded default user: analyst@securecloud.com")
+                ))
+                logger.info("Seeded demo user: %s", DEMO_USER_EMAIL)
 
-            local_rule = db.query(IPRule).filter(IPRule.ip_address == "127.0.0.1").first()
-            if not local_rule:
-                local_rule = IPRule(
+            if not db.query(IPRule).filter(IPRule.ip_address == "127.0.0.1").first():
+                db.add(IPRule(
                     ip_address="127.0.0.1",
                     rule_type="WHITELIST",
                     description="Localhost Loopback Interface",
                     threat_status="CLEAN"
-                )
-                db.add(local_rule)
+                ))
 
             db.commit()
         finally:
             db.close()
     except Exception as e:
-        print(f"User seed notice: {e}")
+        logger.warning("User seed notice: %s", e)
+
+
+_initialized = False
+
 
 def init_db():
-    """Initializes all database tables from models and seeds default accounts."""
-    from backend.app.models import models
+    """Creates tables, applies lightweight SQLite column migrations, and seeds demo accounts. Idempotent."""
+    global _initialized
+    if _initialized:
+        return
+    from backend.app.models import models  # noqa: F401  (register all tables)
     Base.metadata.create_all(bind=engine)
+    ensure_schema_migrated()
     seed_default_users()
+    _initialized = True
+
 
 init_db()

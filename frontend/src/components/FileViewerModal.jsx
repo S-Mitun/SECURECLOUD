@@ -45,16 +45,22 @@ export function FileViewerModal() {
         }
         setLoading(false);
       } else if (isMedia) {
-        // Instant native media streaming - eliminate all blocking load delays
-        const streamUrl = fileApi.getStreamUrl(targetId);
-        setViewData({
-          format: 'STREAMABLE_MEDIA',
-          filename: fn,
-          stream_url: streamUrl,
-          file_size: modalData.file_size || 0
-        });
-        setBlobStreamUrl(streamUrl);
-        setLoading(false);
+        // Native media streaming through a short-lived signed link
+        setLoading(true);
+        setError(null);
+        fileApi.getStreamUrl(targetId)
+          .then(streamUrl => {
+            setViewData(prev => ({
+              format: 'STREAMABLE_MEDIA',
+              filename: fn,
+              file_size: modalData.file_size || 0,
+              ...(prev || {}),
+              stream_url: streamUrl
+            }));
+            setBlobStreamUrl(streamUrl);
+          })
+          .catch(err => setError(err.message || 'Failed to open file stream.'))
+          .finally(() => setLoading(false));
 
         // Fetch deep telemetry / metadata non-blockingly in background
         fileApi.viewFile(targetId)
@@ -106,8 +112,11 @@ export function FileViewerModal() {
   if (activeModal !== 'fileViewer' || !modalData) return null;
 
   const targetFileId = modalData.id || modalData.file_id;
-  const downloadUrl = fileApi.getDownloadUrl(targetFileId);
-  const activeStreamUrl = blobStreamUrl || (viewData?.stream_url) || fileApi.getStreamUrl(targetFileId);
+  const handleDownload = (e) => {
+    if (e) e.preventDefault();
+    fileApi.downloadFile(targetFileId).catch(err => setError(err.message || 'Download failed.'));
+  };
+  const activeStreamUrl = blobStreamUrl || (viewData?.stream_url) || '';
 
   const filename = viewData?.filename || modalData.filename || modalData.original_filename || 'Document';
   const ext = (filename.substring(filename.lastIndexOf('.')) || '').toLowerCase();
@@ -181,8 +190,8 @@ export function FileViewerModal() {
 
             {!isAdminBlocked && (
               <a
-                href={downloadUrl}
-                download={filename}
+                href="#"
+                onClick={handleDownload}
                 className="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow-md"
               >
                 <Download className="w-3.5 h-3.5" />
@@ -215,8 +224,8 @@ export function FileViewerModal() {
               <p className="text-xs mt-1 text-red-300">{error}</p>
               <div className="mt-4 flex items-center justify-center gap-2">
                 <a
-                  href={downloadUrl}
-                  download={filename}
+                  href="#"
+                  onClick={handleDownload}
                   className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 rounded-lg text-xs font-semibold"
                 >
                   <Download className="w-4 h-4" /> Download File
@@ -433,7 +442,7 @@ export function FileViewerModal() {
                 <PresentationViewer
                   data={viewData}
                   filename={filename}
-                  downloadUrl={downloadUrl}
+                  onDownload={handleDownload}
                 />
               )}
 
@@ -448,8 +457,8 @@ export function FileViewerModal() {
                         {modalData.file_size_formatted || modalData.size_formatted || 'Image File'} • PNG / Image Binary
                       </p>
                       <a
-                        href={downloadUrl}
-                        download={filename}
+                        href="#"
+                        onClick={handleDownload}
                         className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition"
                       >
                         <Download className="w-4 h-4" /> Download Raw Image

@@ -288,8 +288,8 @@ export function MyFiles() {
                           <Eye className="w-4 h-4" />
                         </button>
                         <a
-                          href={fileApi.getDownloadUrl(file.id)}
-                          download
+                          href="#"
+                          onClick={(e) => { e.preventDefault(); fileApi.downloadFile(file.id).catch(err => showToast?.(err.message || 'Download failed.', 'error')); }}
                           title="Download"
                           className="p-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-lg transition"
                         >

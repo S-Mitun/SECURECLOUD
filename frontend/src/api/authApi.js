@@ -26,6 +26,10 @@ export const authApi = {
     });
   },
 
+  logout: async () => {
+    return await apiClient('/api/auth/logout', { method: 'POST' });
+  },
+
   getMe: async () => {
     return await apiClient('/api/auth/me');
   },
