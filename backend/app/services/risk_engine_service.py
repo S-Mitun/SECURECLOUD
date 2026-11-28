@@ -274,10 +274,9 @@ class RiskEngineService:
         # Update User model risk_score
         user.risk_score = final_score
 
-        # When risk score is LOW (clean baseline), stop 2FA enforcement automatically.
-        # If risk raises again (GUARDED, ELEVATED, HIGH, CRITICAL), 2FA enforcement becomes applicable.
-        if risk_level == "LOW":
-            user.two_factor_enforced = False
+        # NOTE: 2FA enforcement is an explicit SOC response action. It is never lifted
+        # automatically by a low score (that silently undid the action after the
+        # user's next successful login); an administrator must lift it.
 
         # Save/Update UserRiskProfile
         profile = db.query(UserRiskProfile).filter(UserRiskProfile.user_id == user_id).first()

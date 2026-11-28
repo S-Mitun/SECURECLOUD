@@ -1,62 +1,59 @@
 # ==============================================================================
 # SecureCloud - Production Multi-Stage Dockerfile
-# Serves both React Vite Frontend & FastAPI Backend in a Unified Container
+# One container serves the React SPA and the FastAPI API on $PORT.
+# Works on Render (free web service), Fly.io, Koyeb, Railway, or plain Docker.
 # ==============================================================================
 
-# --- Stage 1: Build Frontend Assets ---
+# --- Stage 1: Build frontend assets ---
 FROM node:20-alpine AS frontend-builder
 WORKDIR /app/frontend
 
-COPY frontend/package*.json ./
-RUN npm install
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
 COPY frontend/ ./
 RUN npm run build
 
-# --- Stage 2: Runtime Backend & Application ---
+# --- Stage 2: Python runtime ---
 FROM python:3.11-slim AS runtime
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    ENVIRONMENT=production \
+    HOST=0.0.0.0 \
+    PORT=8000 \
+    DATA_DIR=/app/data \
+    MPLBACKEND=Agg
+
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    libpq-dev \
-    libgomp1 \
-    curl \
+# libgomp1 is required by LightGBM at runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies
 COPY backend/requirements.txt ./backend/requirements.txt
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r backend/requirements.txt
+RUN pip install --upgrade pip && pip install -r backend/requirements.txt
 
-# Copy Backend, ML, Scanner, Scripts, complete database, and file storage
+# Application code and the trained ML model artefacts
 COPY backend/ ./backend/
 COPY ml/ ./ml/
 COPY scanner/ ./scanner/
 COPY demo_test_files/ ./demo_test_files/
-COPY scripts/ ./scripts/
-COPY securecloud.db ./securecloud.db
-COPY storage/ ./storage/
-
-# Copy compiled frontend from Stage 1 into the location expected by FastAPI
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
-# Ensure storage directories exist
-RUN mkdir -p storage/uploads storage/quarantine storage/confidential storage/recycle_bin storage/temp
+# Run as an unprivileged user; DATA_DIR holds SQLite + local object storage
+# (mount a persistent disk here, or use DATABASE_URL + S3_* for durable state).
+RUN useradd --create-home --uid 10001 securecloud \
+    && mkdir -p /app/data/storage \
+    && chown -R securecloud:securecloud /app
+USER securecloud
 
-# Default environment configuration
-ENV PYTHONUNBUFFERED=1
-ENV ENVIRONMENT=production
-ENV HOST=0.0.0.0
-ENV PORT=8000
-
-# Expose container port
 EXPOSE 8000
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl -f http://localhost:${PORT}/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+    CMD python -c "import os,urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\",\"8000\")}/healthz', timeout=4)" || exit 1
 
-# Start the unified SecureCloud server
 CMD ["python", "backend/run.py"]

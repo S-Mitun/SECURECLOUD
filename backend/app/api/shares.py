@@ -19,9 +19,14 @@ import os
 from backend.app.database import get_db
 from backend.app.models.models import User, FileRecord, SharedLink
 from backend.app.schemas.schemas import CreateSharedLinkRequest, SharedLinkResponse, VerifySharePasswordRequest
-from backend.app.security.auth_utils import get_current_user, get_current_admin
+from backend.app.security.auth_utils import (
+    get_current_user, get_current_admin, is_admin_role,
+    create_share_access_token, decode_scoped_token, TOKEN_TYPE_SHARE_ACCESS,
+)
+from backend.app.security.ip_guard import get_client_ip, check_rate_limit
+from backend.app.services.content_delivery import build_file_response
 from backend.app.services.audit_service import AuditService
-from backend.app.services.storage_service import format_size, resolve_storage_path, sanitize_filename
+from backend.app.services.storage_service import format_size, resolve_storage_path, sanitize_filename, load_file_bytes
 from backend.app.services.event_service import EventService
 
 def to_ist(dt: Optional[datetime]) -> str:
@@ -47,11 +52,14 @@ def _process_create_share(file_id: str, req: CreateSharedLinkRequest, current_us
     if not f:
         raise HTTPException(status_code=404, detail="File not found or cannot be shared.")
 
-    if f.user_id != current_user.id and current_user.role.upper() != "ADMIN":
+    if f.user_id != current_user.id and not is_admin_role(current_user):
         raise HTTPException(status_code=403, detail="Access denied. You do not have permission to share files belonging to another user.")
 
     if f.is_confidential:
         raise HTTPException(status_code=400, detail="Confidential vault files cannot be publicly shared.")
+
+    if f.security_status in ["MALICIOUS", "QUARANTINED"]:
+        raise HTTPException(status_code=400, detail="Quarantined or malicious files cannot be shared.")
 
     # Calculate expiration
     expires_at = None
@@ -214,6 +222,31 @@ def global_revoke_all_shares(
     AuditService.log(db, "GLOBAL_REVOKE_SHARES", "All Shares", "SUCCESS", "All public links terminated globally", user_id=current_admin.id, username=current_admin.username, role="ADMIN")
     return {"message": f"Successfully revoked {len(active_shares)} active shared link(s)."}
 
+
+def _load_public_share(share_id: str, db: Session) -> SharedLink:
+    """Resolves an active, unexpired share whose file is still safe to serve."""
+    share = db.query(SharedLink).filter(SharedLink.id == share_id, SharedLink.is_active == True).first()
+    if not share:
+        raise HTTPException(status_code=404, detail="This shared link has expired or been revoked.")
+    if share.expires_at and share.expires_at < datetime.utcnow():
+        raise HTTPException(status_code=410, detail="This link has expired.")
+    f = share.file
+    if not f or f.is_in_recycle_bin or f.is_confidential:
+        raise HTTPException(status_code=404, detail="File is no longer available.")
+    if f.security_status in ["MALICIOUS", "QUARANTINED"]:
+        raise HTTPException(status_code=451, detail="This file was quarantined by SecureCloud threat analysis and is no longer shared.")
+    return share
+
+
+def _require_share_access(share: SharedLink, request: Request, t: Optional[str]) -> None:
+    """Password-protected shares require the access token issued by /verify (header or ?t=)."""
+    if not share.is_password_protected:
+        return
+    token = request.headers.get("X-Share-Token") or t or ""
+    claims = decode_scoped_token(token, TOKEN_TYPE_SHARE_ACCESS)
+    if not claims or claims.get("shr") != share.id:
+        raise HTTPException(status_code=401, detail="This shared file is password protected. Verify the password first.")
+
 @router.get("/{share_id}")
 @router.get("/public/{share_id}")
 def get_public_share_info(
@@ -222,19 +255,11 @@ def get_public_share_info(
     db: Session = Depends(get_db)
 ):
     """Public landing endpoint for shared links."""
-    share = db.query(SharedLink).filter(SharedLink.id == share_id, SharedLink.is_active == True).first()
-    if not share:
-        raise HTTPException(status_code=404, detail="This shared link has expired or been revoked.")
-
-    if share.expires_at and share.expires_at < datetime.utcnow():
-        raise HTTPException(status_code=410, detail="This link has expired.")
-
+    share = _load_public_share(share_id, db)
     f = share.file
-    if not f or f.is_in_recycle_bin:
-        raise HTTPException(status_code=404, detail="File is no longer available.")
 
     # 5-second per-IP debounce to prevent double-counting
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = get_client_ip(request)
     cache_key = f"{share.id}_{client_ip}"
     now_ts = datetime.utcnow().timestamp()
     
@@ -245,7 +270,6 @@ def get_public_share_info(
 
     return {
         "share_id": share.id,
-        "file_id": f.id,
         "filename": f.filename,
         "file_size": f.file_size,
         "file_size_formatted": format_size(f.file_size),
@@ -266,73 +290,66 @@ def get_public_share_info(
 def verify_public_share_password(
     share_id: str,
     req: VerifySharePasswordRequest,
+    request: Request,
     db: Session = Depends(get_db)
 ):
-    share = db.query(SharedLink).filter(SharedLink.id == share_id, SharedLink.is_active == True).first()
-    if not share:
-        raise HTTPException(status_code=404, detail="This shared link has expired or been revoked.")
+    check_rate_limit(request, scope=f"share-verify:{share_id}", max_requests=10, window_seconds=300)
+    share = _load_public_share(share_id, db)
 
     if not share.is_password_protected:
-        return {"status": "SUCCESS", "message": "No password required."}
+        return {"status": "SUCCESS", "message": "No password required.", "access_token": None}
 
     if not req.password or not share.password_hash or not bcrypt.checkpw(req.password.encode("utf-8"), share.password_hash.encode("utf-8")):
+        EventService.record_event(
+            db, "SHARE_PASSWORD_FAILURE", file_id=share.file_id, ip_address=get_client_ip(request),
+            result="FAILED", severity="MEDIUM", metadata={"share_id": share.id}
+        )
         raise HTTPException(status_code=401, detail="Incorrect password for shared file.")
 
-    return {"status": "SUCCESS", "message": "Password verified successfully."}
+    return {
+        "status": "SUCCESS",
+        "message": "Password verified successfully.",
+        "access_token": create_share_access_token(share.id),
+    }
 
 @router.get("/public/{share_id}/stream")
 def stream_public_shared_file(
     share_id: str,
+    request: Request,
+    t: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
-    share = db.query(SharedLink).filter(SharedLink.id == share_id, SharedLink.is_active == True).first()
-    if not share or (share.expires_at and share.expires_at < datetime.utcnow()):
-        raise HTTPException(status_code=404, detail="Shared link is invalid or expired.")
+    share = _load_public_share(share_id, db)
+    _require_share_access(share, request, t)
+    return build_file_response(share.file, db, inline=True)
 
-    f = share.file
-    if f: f.storage_path = resolve_storage_path(f.storage_path)
-    if not f or not os.path.exists(f.storage_path):
-        raise HTTPException(status_code=404, detail="Physical file missing.")
-
-    return FastAPIFileResponse(
-        path=f.storage_path,
-        media_type=f.mime_type,
-        headers={
-            "Content-Disposition": f'inline; filename="{f.filename}"',
-            "Accept-Ranges": "bytes",
-            "Access-Control-Allow-Origin": "*"
-        }
-    )
 
 @router.get("/public/{share_id}/download")
 def download_public_shared_file(
     share_id: str,
+    request: Request,
+    t: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
-    share = db.query(SharedLink).filter(SharedLink.id == share_id, SharedLink.is_active == True).first()
-    if not share or (share.expires_at and share.expires_at < datetime.utcnow()):
-        raise HTTPException(status_code=404, detail="Shared link is invalid or expired.")
-
+    share = _load_public_share(share_id, db)
+    _require_share_access(share, request, t)
     if not share.allow_download or share.view_only:
         raise HTTPException(status_code=403, detail="Download is disabled by the file owner for this link.")
 
-    f = share.file
-    if f: f.storage_path = resolve_storage_path(f.storage_path)
-    if not f or not os.path.exists(f.storage_path):
-        raise HTTPException(status_code=404, detail="Physical file missing.")
-
-    share.download_count += 1
+    response = build_file_response(share.file, db, inline=False)
+    share.download_count = (share.download_count or 0) + 1
     db.commit()
-
-    return FastAPIFileResponse(
-        path=f.storage_path,
-        filename=f.filename,
-        media_type=f.mime_type
+    EventService.record_event(
+        db, "SHARE_DOWNLOAD", file_id=share.file_id, ip_address=get_client_ip(request),
+        result="SUCCESS", severity="INFO", metadata={"share_id": share.id}
     )
+    return response
 
 @router.get("/public/{share_id}/view")
 def view_public_shared_file_content(
     share_id: str,
+    request: Request,
+    t: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
     import json
@@ -341,20 +358,15 @@ def view_public_shared_file_content(
     import openpyxl
     import pptx
 
-    share = db.query(SharedLink).filter(SharedLink.id == share_id, SharedLink.is_active == True).first()
-    if not share or (share.expires_at and share.expires_at < datetime.utcnow()):
-        raise HTTPException(status_code=404, detail="Shared link is invalid or expired.")
-
+    share = _load_public_share(share_id, db)
+    _require_share_access(share, request, t)
     f = share.file
-    if f: f.storage_path = resolve_storage_path(f.storage_path)
-    if not f or not os.path.exists(f.storage_path):
-        raise HTTPException(status_code=404, detail="Physical file missing.")
+    raw_bytes = load_file_bytes(f, db)
+    if raw_bytes is None:
+        raise HTTPException(status_code=404, detail="Stored file content is unavailable.")
 
-    ext = f.extension.lower()
+    ext = (f.extension or "").lower()
     file_size = f.file_size
-
-    with open(f.storage_path, "rb") as fp:
-        raw_bytes = fp.read()
 
     # 1. Plain Text / Code
     if ext in [".txt", ".log", ".md", ".py", ".js", ".ts", ".html", ".css", ".sh", ".bat", ".ps1", ".java", ".c", ".cpp", ".sql", ".ini", ".conf", ".yaml", ".yml"]:
@@ -467,7 +479,7 @@ def view_public_shared_file_content(
             "filename": f.filename,
             "file_size": file_size,
             "mime_type": f.mime_type,
-            "stream_url": f"/api/shares/public/{share.id}/stream"
+            "stream_url": f"/api/shares/public/{share.id}/stream" + (f"?t={t or request.headers.get('X-Share-Token', '')}" if share.is_password_protected else "")
         }
 
     return {

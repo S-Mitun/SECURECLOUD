@@ -8,10 +8,11 @@ from pydantic import BaseModel, Field
 
 # Authentication
 class UserRegisterRequest(BaseModel):
-    username: str = Field(..., min_length=3, max_length=50)
-    email: str = Field(..., min_length=3)
-    password: str = Field(..., min_length=6)
-    role: Optional[str] = "USER" # "USER", "ADMIN", or "SECURITY_ANALYST"
+    username: str = Field(..., min_length=3, max_length=50, pattern=r"^[A-Za-z0-9_.\-]+$")
+    email: str = Field(..., min_length=5, max_length=128, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    password: str = Field(..., min_length=8, max_length=128)
+    # Only honoured for ADMIN/SECURITY_ANALYST when ALLOW_ADMIN_SELF_REGISTRATION is enabled.
+    role: Optional[str] = "USER"
 
 class UserLoginRequest(BaseModel):
     email: str
@@ -26,7 +27,8 @@ class TokenResponse(BaseModel):
     user: Dict[str, Any]
     requires_2fa: bool = False
     temp_token: Optional[str] = None
-    two_factor_code: Optional[str] = None
+    two_factor_code: Optional[str] = None  # only populated in DEMO_INLINE_CODES mode
+    code_delivery: Optional[str] = None    # "email" | "demo-inline" | "totp"
     message: Optional[str] = None
 
 class TOTPSetupResponse(BaseModel):
@@ -42,8 +44,15 @@ class ForgotPasswordRequest(BaseModel):
 
 class ResetPasswordRequest(BaseModel):
     email: str
-    reset_token: Optional[str] = None
-    new_password: str = Field(..., min_length=6)
+    reset_token: str = Field(..., min_length=4, max_length=128)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+class UserRoleUpdateRequest(BaseModel):
+    role: str = Field(..., pattern=r"^(USER|ADMIN|SECURITY_ANALYST)$")
 
 # Schema aliases for backwards compatibility
 PasswordResetInitRequest = ForgotPasswordRequest
@@ -86,7 +95,7 @@ class FileVersionResponse(BaseModel):
 class CreateSharedLinkRequest(BaseModel):
     file_id: Optional[str] = None
     password: Optional[str] = None
-    expires_in_hours: Optional[int] = 24
+    expires_in_hours: Optional[int] = Field(24, ge=1, le=24 * 30)
     view_only: bool = False
     allow_download: bool = True
 

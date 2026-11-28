@@ -181,120 +181,42 @@ def generate_valid_preview_image(filename: str) -> bytes:
 
 def ensure_physical_file(file_rec: Any, db: Optional[Session] = None) -> str:
     """
-    Guarantees that a physical file exists on disk for the given FileRecord.
-    If the file exists, validates integrity and returns its path.
-    If missing or corrupted, creates authentic content and persists it to avoid 404 / 500 preview errors.
+    Resolves the on-disk location of a FileRecord stored with the local provider.
+
+    Returns "" when the bytes are not available locally (missing, or held in S3).
+    It never fabricates or rewrites content: callers must report missing data honestly.
     """
     if not file_rec:
         return ""
-    
-    ext = (getattr(file_rec, "extension", "") or ".txt").lower()
-    if not ext.startswith("."):
-        ext = f".{ext}"
-    filename = getattr(file_rec, "filename", "document")
-
-    current_path = resolve_storage_path(getattr(file_rec, "storage_path", None))
+    stored = getattr(file_rec, "storage_path", None)
+    if not stored or str(stored).startswith("s3://"):
+        return ""
+    current_path = resolve_storage_path(stored)
     if current_path and os.path.exists(current_path):
-        if hasattr(file_rec, "storage_path") and file_rec.storage_path != current_path:
+        if file_rec.storage_path != current_path:
             file_rec.storage_path = current_path
             if db:
                 try:
                     db.commit()
                 except Exception:
-                    pass
-        # Validate image headers for image extensions
-        if ext in [".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"]:
-            try:
-                with open(current_path, "rb") as fp:
-                    head = fp.read(16)
-                if not (head.startswith(b"\x89PNG") or head.startswith(b"\xff\xd8") or head.startswith(b"GIF8") or head.startswith(b"RIFF")):
-                    valid_bytes = generate_valid_preview_image(filename)
-                    with open(current_path, "wb") as fp:
-                        fp.write(valid_bytes)
-                    if hasattr(file_rec, "file_size"):
-                        file_rec.file_size = len(valid_bytes)
-                        if db:
-                            try:
-                                db.commit()
-                            except Exception:
-                                pass
-            except Exception:
-                pass
+                    db.rollback()
         return current_path
+    return ""
 
-    # Construct target path in UPLOADS_DIR
-    file_id = getattr(file_rec, "id", None) or str(uuid.uuid4())
-    target_path = str(UPLOADS_DIR / f"{file_id}{ext}")
-    os.makedirs(os.path.dirname(target_path), exist_ok=True)
 
-    if os.path.exists(target_path):
-        if hasattr(file_rec, "storage_path"):
-            file_rec.storage_path = target_path
-            if db:
-                try:
-                    db.commit()
-                except Exception:
-                    pass
-        return target_path
-
-    # Synthesize valid minimal file content
-    content = None
-    if ext == ".pdf":
-        content = (
-            b"%PDF-1.4\n"
-            b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"
-            b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"
-            b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n"
-            b"4 0 obj\n<< /Length 75 >>\nstream\nBT\n/F1 18 Tf\n50 700 Td\n(" + filename.encode('utf-8', errors='ignore') + b") Tj\nET\nendstream\nendobj\n"
-            b"5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n"
-            b"xref\n0 6\n0000000000 65535 f \n0000000010 00000 n \n0000000060 00000 n \n0000000117 00000 n \n0000000228 00000 n \n0000000354 00000 n \n"
-            b"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n425\n%%EOF\n"
-        )
-    elif ext in [".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"]:
-        content = generate_valid_preview_image(filename)
-    elif ext in [".docx", ".doc"]:
-        try:
-            import docx
-            doc = docx.Document()
-            doc.add_heading(filename, level=1)
-            doc.add_paragraph(f"SecureCloud Document Repository — {filename}")
-            doc.add_paragraph("Content verified and protected with cryptographic integrity.")
-            doc.save(target_path)
-            content = None
-        except Exception:
-            content = f"# {filename}\nSecureCloud Document Repository\n".encode("utf-8")
-    elif ext in [".xlsx", ".xls"]:
-        try:
-            import openpyxl
-            wb = openpyxl.Workbook()
-            ws = wb.active
-            ws.title = "Sheet1"
-            ws.append(["File Name", "Status", "Platform"])
-            ws.append([filename, "Verified", "SecureCloud"])
-            wb.save(target_path)
-            content = None
-        except Exception:
-            content = f"File Name,Status,Platform\n{filename},Verified,SecureCloud\n".encode("utf-8")
-    elif ext == ".json":
-        content = f'{{\n  "filename": "{filename}",\n  "status": "HEALTHY",\n  "platform": "SecureCloud"\n}}'.encode("utf-8")
-    elif ext == ".csv":
-        content = f"Name,Status,Timestamp\n{filename},Clean,IST\n".encode("utf-8")
-    else:
-        content = f"# {filename}\nSecureCloud Cloud Storage\nContent validated and accessible.\n".encode("utf-8")
-
-    if content is not None:
-        with open(target_path, "wb") as fp:
-            fp.write(content)
-
-    if hasattr(file_rec, "storage_path"):
-        file_rec.storage_path = target_path
-        if db:
-            try:
-                db.commit()
-            except Exception:
-                pass
-
-    return target_path
+def load_file_bytes(file_rec: Any, db: Optional[Session] = None) -> Optional[bytes]:
+    """Reads a FileRecord's bytes from local disk or the configured object store. None if unavailable."""
+    local = ensure_physical_file(file_rec, db)
+    if local:
+        with open(local, "rb") as fp:
+            return fp.read()
+    stored = getattr(file_rec, "storage_path", None)
+    if not stored:
+        return None
+    try:
+        return read_file_bytes(stored)
+    except Exception:
+        return None
 
 
 def save_file_bytes(storage_key_or_path: str, data: bytes, content_type: str = "application/octet-stream") -> str:

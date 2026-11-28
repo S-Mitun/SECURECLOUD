@@ -82,6 +82,10 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    // Best-effort server-side session revocation; local state is cleared regardless.
+    if (sessionStorage.getItem('sc_token') || localStorage.getItem('sc_token')) {
+      authApi.logout().catch(() => {});
+    }
     setToken(null);
     setUser(null);
     sessionStorage.removeItem('sc_token');

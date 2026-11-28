@@ -482,8 +482,8 @@ export function AdminFileUpload() {
                               <Info className="w-3.5 h-3.5" />
                             </button>
                             <a
-                              href={fileApi.getDownloadUrl(file.id || file.file_id)}
-                              download={file.filename}
+                              href="#"
+                              onClick={(e) => { e.preventDefault(); fileApi.downloadFile(file.id || file.file_id).catch(err => showToast?.(err.message || 'Download failed.', 'error')); }}
                               className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded transition"
                               title="Download File"
                             >

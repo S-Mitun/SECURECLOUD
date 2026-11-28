@@ -1,0 +1,78 @@
+# ==============================================================================
+# SecureCloud - Render Blueprint
+#
+# Deploy: Render Dashboard -> New -> Blueprint -> select this repository.
+# Render builds the Dockerfile and serves the SPA + API from one free web service.
+#
+# Free-tier notes
+# - The service sleeps after ~15 min idle; the first request wakes it (~30-60 s).
+# - The container filesystem is ephemeral. Without DATABASE_URL / S3_* the app
+#   runs on SQLite + local storage that reset on every deploy or restart; demo
+#   accounts are re-seeded automatically. For durable data, set DATABASE_URL to
+#   a free Postgres (Supabase / Neon) and S3_* to a free bucket (Cloudflare R2).
+# ==============================================================================
+services:
+  - type: web
+    name: securecloud
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: VAULT_SEALING_KEY
+        generateValue: true
+      - key: METRICS_TOKEN
+        generateValue: true
+
+      # Demo behaviour (set SEED_DEMO_ACCOUNTS=false and change the demo
+      # passwords before using this for anything real)
+      - key: SEED_DEMO_ACCOUNTS
+        value: "true"
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_USER_PASSWORD
+        sync: false
+      # Without SMTP, one-time codes are shown on screen and labelled "demo mode".
+      - key: DEMO_INLINE_CODES
+        value: "true"
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+
+      # Durable state (optional but recommended)
+      - key: DATABASE_URL
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        value: auto
+
+      # Optional Supabase Auth integration
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "50"
+      - key: LOG_LEVEL
+        value: info

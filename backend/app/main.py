@@ -4,17 +4,24 @@ SecureCloud - FastAPI Application Root
 """
 
 import os
-from pathlib import Path
-from fastapi import FastAPI, Request, status
+import time
+import uuid
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse, FileResponse
 
-from backend.app.database import engine, Base
-from backend.app.config import BASE_DIR, CORS_ORIGINS
+from backend.app.config import (
+    BASE_DIR, ML_DIR, CORS_ORIGINS, APP_VERSION, ENVIRONMENT, IS_PRODUCTION,
+    HOSTING_PLATFORM, PUBLIC_BASE_URL, DEMO_INLINE_CODES, SMTP_ENABLED, S3_ENABLED,
+)
+from backend.app.database import engine, init_db
 from backend.app.services.telemetry_service import increment_request_count
 
-# Import all API routers
 from backend.app.api.auth import router as auth_router
 from backend.app.api.files import router as files_router
 from backend.app.api.shares import router as shares_router
@@ -26,146 +33,205 @@ from backend.app.api.telemetry import router as telemetry_router
 from backend.app.api.reports import router as reports_router
 from backend.app.api.notifications import router as notifications_router
 
-# Create database tables automatically
-Base.metadata.create_all(bind=engine)
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+logger = logging.getLogger("securecloud")
+
+_STARTED_AT = time.time()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    logger.info(
+        "SecureCloud %s started (env=%s, platform=%s, demo_inline_codes=%s, smtp=%s)",
+        APP_VERSION, ENVIRONMENT, HOSTING_PLATFORM, DEMO_INLINE_CODES, SMTP_ENABLED,
+    )
+    yield
+
 
 app = FastAPI(
     title="SecureCloud - Threat Detection & Security Intelligence Engine",
-    description="Production-grade cloud storage with integrated ML threat classification and SOC intelligence.",
-    version="2.0.0"
+    description="Security-first cloud storage with multi-layer file scanning, explainable ML threat scoring and a SOC console.",
+    version=APP_VERSION,
+    lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url=None,
 )
 
-# CORS Middleware (Configurable via CORS_ORIGINS with safe defaults)
+# ---------------------------------------------------------------------------
+# CORS: the SPA is served from the same origin in production, so this only
+# matters for local Vite dev and for any extra origins listed in CORS_ORIGINS.
+# ---------------------------------------------------------------------------
 cors_origins_list = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "http://localhost:8000",
-    "http://127.0.0.1:8000",
-    "http://localhost:5500",
-    "http://127.0.0.1:5500",
+    "http://localhost:5173", "http://127.0.0.1:5173",
+    "http://localhost:8000", "http://127.0.0.1:8000",
 ]
+if PUBLIC_BASE_URL:
+    cors_origins_list.append(PUBLIC_BASE_URL)
 if CORS_ORIGINS:
-    extra_origins = [o.strip() for o in CORS_ORIGINS.split(",") if o.strip()]
-    cors_origins_list.extend(extra_origins)
+    cors_origins_list.extend(o.strip().rstrip("/") for o in CORS_ORIGINS.split(",") if o.strip())
 
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins_list,
-    allow_origin_regex=r"^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$|^https:\/\/.*\.railway\.app$",
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["*"]
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Share-Token", "X-Request-ID"],
+    expose_headers=["Content-Disposition", "X-Request-ID"],
 )
 
-# Telemetry & Security Headers Middleware
+# The SPA loads fonts from Google; everything else is same-origin, except that
+# S3-backed media is served via presigned redirects to the bucket's HTTPS origin.
+_MEDIA_SOURCES = "'self' data: blob:" + (" https:" if S3_ENABLED else "")
+SPA_CSP = (
+    "default-src 'self'; "
+    "script-src 'self'; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src 'self' https://fonts.gstatic.com data:; "
+    f"img-src {_MEDIA_SOURCES}; "
+    f"media-src {_MEDIA_SOURCES}; "
+    f"frame-src {_MEDIA_SOURCES}; "
+    "connect-src 'self'; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+)
+
+
 @app.middleware("http")
-async def telemetry_middleware(request: Request, call_next):
+async def security_and_telemetry_middleware(request: Request, call_next):
     increment_request_count()
-    response = await call_next(request)
-    # Practical Security Headers
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "SAMEORIGIN"
-    response.headers["X-XSS-Protection"] = "1; mode=block"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:16]
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception("Unhandled error [%s] %s %s", request_id, request.method, request.url.path)
+        response = JSONResponse(status_code=500, content={"detail": "Internal server error.", "request_id": request_id})
+
+    response.headers["X-Request-ID"] = request_id
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if IS_PRODUCTION:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    content_type = response.headers.get("content-type", "")
+    if content_type.startswith("text/html") and not request.url.path.startswith("/docs"):
+        response.headers.setdefault("Content-Security-Policy", SPA_CSP)
+
+    elapsed_ms = (time.perf_counter() - started) * 1000
+    if request.url.path.startswith("/api/") and (response.status_code >= 500 or elapsed_ms > 2000):
+        logger.warning("[%s] %s %s -> %s in %.0fms", request_id, request.method, request.url.path, response.status_code, elapsed_ms)
     return response
 
-# Register Routers
-app.include_router(auth_router)
-app.include_router(files_router)
-app.include_router(shares_router)
-app.include_router(confidential_router)
-app.include_router(recycle_bin_router)
-app.include_router(ml_router)
-app.include_router(soc_router)
-app.include_router(telemetry_router)
-app.include_router(reports_router)
-app.include_router(notifications_router)
 
-# Mount Frontend static files for Unified URL access on Railway / Local Port 8000
-frontend_dir = BASE_DIR / "frontend"
-dist_dir = frontend_dir / "dist"
+for router in (
+    auth_router, files_router, shares_router, confidential_router, recycle_bin_router,
+    ml_router, soc_router, telemetry_router, reports_router, notifications_router,
+):
+    app.include_router(router)
 
-if os.path.exists(dist_dir / "assets"):
-    app.mount("/assets", StaticFiles(directory=str(dist_dir / "assets")), name="assets")
+# ---------------------------------------------------------------------------
+# Health
+# ---------------------------------------------------------------------------
 
-if os.path.exists(frontend_dir / "css"):
-    app.mount("/css", StaticFiles(directory=str(frontend_dir / "css")), name="css")
-if os.path.exists(frontend_dir / "js"):
-    app.mount("/js", StaticFiles(directory=str(frontend_dir / "js")), name="js")
+def _health_payload():
+    from sqlalchemy import text
+    from backend.app.services.storage_service import get_active_storage_info
+    from scanner.scanner_service import unified_scanner
 
-@app.get("/")
-async def root_index():
-    target_index = dist_dir / "index.html" if os.path.exists(dist_dir / "index.html") else frontend_dir / "index.html"
-    return FileResponse(str(target_index))
-
-@app.get("/health")
-def health_check():
-    """
-    Production health check returning real, honest operational status of
-    Database, Storage, ML Engine, and Malware Scanner without exposing secrets.
-    """
-    # 1. Database check
     db_status = "AVAILABLE"
     try:
-        from sqlalchemy import text
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
     except Exception as e:
         db_status = f"DEGRADED ({type(e).__name__})"
 
-    # 2. Storage check
-    from backend.app.services.storage_service import get_active_storage_info
     storage_info = get_active_storage_info()
-    if storage_info.get("provider") == "s3" and storage_info.get("is_healthy"):
+    if storage_info.get("provider", "").startswith("S3") and storage_info.get("is_healthy"):
         storage_status = "S3 AVAILABLE"
-    elif storage_info.get("provider") == "s3":
+    elif storage_info.get("provider", "").startswith("S3"):
         storage_status = "S3 DEGRADED"
     else:
         storage_status = "LOCAL FALLBACK"
 
-    # 3. ML status check
-    ml_status = "AVAILABLE"
-    from backend.app.config import ML_DIR
-    model_path = ML_DIR / "models" / "active_model.joblib"
-    if not model_path.exists():
-        ml_status = "UNAVAILABLE"
+    ml_status = "AVAILABLE" if (ML_DIR / "models" / "active_model.joblib").exists() else "UNAVAILABLE"
 
-    # 4. Malware scanner check (ClamAV daemon)
-    from scanner.scanner_service import unified_scanner
     clam_avail = unified_scanner.clamav.is_available()
-    scanner_status = "AVAILABLE" if clam_avail else "UNAVAILABLE"
-    scanner_message = "Signature scanner active." if clam_avail else "Signature scanner unavailable; static/ML analysis continued."
-
-    overall_health = "HEALTHY" if (db_status == "AVAILABLE" and clam_avail and ml_status == "AVAILABLE") else "DEGRADED"
+    core_ok = db_status == "AVAILABLE" and ml_status == "AVAILABLE"
 
     return {
-        "status": "ok",
-        "health": overall_health,
+        "status": "ok" if db_status == "AVAILABLE" else "degraded",
+        # HEALTHY = database + ML available. ClamAV is optional and reported separately.
+        "health": "HEALTHY" if core_ok else "DEGRADED",
+        "version": APP_VERSION,
+        "environment": ENVIRONMENT,
+        "platform": HOSTING_PLATFORM,
+        "uptime_seconds": int(time.time() - _STARTED_AT),
         "database": db_status,
+        "database_engine": engine.dialect.name,
         "storage": storage_status,
         "ml": ml_status,
-        "scanner": scanner_message,
-        "scanner_status": scanner_status,
+        "scanner": "Signature scanner active." if clam_avail else "Signature scanner unavailable; static/ML analysis continued.",
+        "scanner_status": "AVAILABLE" if clam_avail else "UNAVAILABLE",
+        "two_factor_delivery": "email" if SMTP_ENABLED else ("demo-inline" if DEMO_INLINE_CODES else "disabled"),
         "storage_details": {
             "mode": storage_info.get("provider", "local"),
             "is_persistent_cloud": storage_status == "S3 AVAILABLE",
-            "detail": storage_info.get("detail", "")
-        }
+            "detail": storage_info.get("detail", ""),
+        },
     }
 
-@app.get("/{full_path:path}")
+
+@app.get("/health")
+@app.get("/api/health")
+def health_check():
+    """Honest operational status of database, storage, ML engine and malware scanner (no secrets)."""
+    payload = _health_payload()
+    return JSONResponse(status_code=200 if payload["status"] == "ok" else 503, content=payload)
+
+
+@app.get("/healthz", include_in_schema=False)
+def liveness():
+    """Cheap liveness probe for container platforms (no DB round-trip)."""
+    return {"status": "ok"}
+
+
+# ---------------------------------------------------------------------------
+# Single-page app
+# ---------------------------------------------------------------------------
+frontend_dir = BASE_DIR / "frontend"
+dist_dir = frontend_dir / "dist"
+
+if (dist_dir / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=str(dist_dir / "assets")), name="assets")
+
+
+def _spa_index():
+    index = dist_dir / "index.html"
+    if index.exists():
+        return FileResponse(str(index), headers={"Cache-Control": "no-cache"})
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Frontend bundle not built. Run `npm --prefix frontend run build` or use the Vite dev server on :5173."},
+    )
+
+
+@app.get("/", include_in_schema=False)
+async def root_index():
+    return _spa_index()
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
 async def serve_spa_route(full_path: str):
-    # Do not intercept API, metrics, or docs routes
     if full_path.startswith("api/") or full_path in ["metrics", "docs", "openapi.json", "redoc"]:
         return JSONResponse(status_code=404, content={"detail": "Not found"})
-    
-    # Check if a static asset exists in dist directly (e.g. vite.svg, favicon.ico)
-    candidate = dist_dir / full_path
-    if candidate.is_file():
+
+    candidate = (dist_dir / full_path).resolve()
+    if dist_dir.exists() and candidate.is_file() and dist_dir.resolve() in candidate.parents:
         return FileResponse(str(candidate))
-    
-    target_index = dist_dir / "index.html" if os.path.exists(dist_dir / "index.html") else frontend_dir / "index.html"
-    return FileResponse(str(target_index))
+    return _spa_index()

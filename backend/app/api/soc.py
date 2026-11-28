@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from backend.app.database import get_db
+from backend.app.config import MAX_UPLOAD_SIZE_BYTES
 from backend.app.models.models import (
     User, FileRecord, SecurityScan, ScanJob, QuarantineFile, 
     IPRule, AuditLog, SecurityAlert, UserSession, SharedLink, 
@@ -24,7 +25,7 @@ from backend.app.models.models import (
     ThreatIndicator, ThreatCorrelation, SecurityIncident, UserRiskProfile
 )
 from backend.app.schemas.schemas import (
-    UserQuotaUpdateRequest, QuarantineActionRequest, IPRuleCreateRequest
+    UserQuotaUpdateRequest, QuarantineActionRequest, IPRuleCreateRequest, UserRoleUpdateRequest
 )
 from backend.app.security.auth_utils import get_current_admin, get_current_user
 from backend.app.services.quarantine_service import QuarantineService
@@ -531,6 +532,35 @@ def toggle_user_active_status(
 
 
 
+@router.put("/users/{user_id}/role")
+def update_user_role(
+    user_id: int,
+    req: UserRoleUpdateRequest,
+    current_admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """Promotes or demotes an account. Only full ADMINs may change roles; nobody may change their own."""
+    if current_admin.role.upper() != "ADMIN":
+        raise HTTPException(status_code=403, detail="Only administrators can change account roles.")
+    if current_admin.id == user_id:
+        raise HTTPException(status_code=400, detail="You cannot change your own role.")
+    u = db.query(User).filter(User.id == user_id).first()
+    if not u:
+        raise HTTPException(status_code=404, detail="User not found.")
+    previous = u.role
+    u.role = req.role
+    # Role changes invalidate existing sessions so the new privileges apply cleanly.
+    for sess in db.query(UserSession).filter(UserSession.user_id == u.id, UserSession.is_revoked == False).all():
+        sess.is_revoked = True
+    db.commit()
+    AuditService.log(
+        db, "ROLE_CHANGE", f"User {u.username}", "SUCCESS", f"{previous} -> {u.role}",
+        user_id=current_admin.id, username=current_admin.username, role=current_admin.role
+    )
+    return {"status": "SUCCESS", "user_id": u.id, "previous_role": previous, "role": u.role,
+            "message": f"'{u.username}' is now {u.role}. Their existing sessions were signed out."}
+
+
 # =========================================================================
 # Multi-Stage File Scanning & Scan History
 # =========================================================================
@@ -538,19 +568,14 @@ def toggle_user_active_status(
 def _execute_file_scan_pipeline(f: FileRecord, db: Session, current_user: User):
     """Executes multi-stage ML threat scanning pipeline."""
 
-    f.storage_path = resolve_storage_path(f.storage_path)
-    if not os.path.exists(f.storage_path):
-        os.makedirs(os.path.dirname(f.storage_path), exist_ok=True)
-        with open(f.storage_path, "wb") as fp:
-            fp.write(f"SecureCloud File Payload [{f.filename}]\n".encode("utf-8"))
-
-    # Read bytes and run prediction
-    with open(f.storage_path, "rb") as fp:
-        raw_bytes = fp.read()
+    from backend.app.services.storage_service import load_file_bytes
+    raw_bytes = load_file_bytes(f, db)
+    if raw_bytes is None:
+        raise HTTPException(status_code=404, detail="Stored file content is unavailable; it cannot be rescanned.")
 
     # Check Verified Clean Trust Registry
     trusted_artifact = db.query(VerifiedCleanArtifact).filter(
-        (VerifiedCleanArtifact.sha256 == f.file_hash) | (VerifiedCleanArtifact.original_filename == f.filename),
+        VerifiedCleanArtifact.sha256 == f.file_hash,
         VerifiedCleanArtifact.verification_status == "VERIFIED_CLEAN"
     ).first()
 
@@ -663,6 +688,8 @@ def get_file_scan_history(
     f = db.query(FileRecord).filter(FileRecord.id == file_id).first()
     if not f:
         raise HTTPException(status_code=404, detail="File not found.")
+    if f.user_id != current_user.id and current_user.role.upper() not in ["ADMIN", "SECURITY_ANALYST"]:
+        raise HTTPException(status_code=403, detail="Access denied. You can only inspect your own files.")
 
     raw_scans = db.query(SecurityScan).filter(
         (SecurityScan.file_id == file_id) | (SecurityScan.file_hash == f.file_hash)
@@ -732,9 +759,11 @@ def get_file_security_details(
     f = db.query(FileRecord).filter(FileRecord.id == file_id).first()
     if not f:
         raise HTTPException(status_code=404, detail="File not found.")
+    if f.user_id != current_user.id and current_user.role.upper() not in ["ADMIN", "SECURITY_ANALYST"]:
+        raise HTTPException(status_code=403, detail="Access denied. You can only inspect your own files.")
 
     trusted_artifact = db.query(VerifiedCleanArtifact).filter(
-        (VerifiedCleanArtifact.sha256 == f.file_hash) | (VerifiedCleanArtifact.original_filename == f.filename),
+        VerifiedCleanArtifact.sha256 == f.file_hash,
         VerifiedCleanArtifact.verification_status == "VERIFIED_CLEAN"
     ).first()
 
@@ -840,7 +869,7 @@ def override_file_to_clean(
 
     # 3. Add or update VerifiedCleanArtifact table
     existing_trust = db.query(VerifiedCleanArtifact).filter(
-        (VerifiedCleanArtifact.sha256 == file_hash) | (VerifiedCleanArtifact.original_filename == filename)
+        VerifiedCleanArtifact.sha256 == file_hash
     ).first()
     if existing_trust:
         existing_trust.verification_status = "VERIFIED_CLEAN"
@@ -1427,13 +1456,13 @@ def quarantine_action(
 
         # Delete all matching entries in QuarantineFile table
         db.query(QuarantineFile).filter(
-            (QuarantineFile.file_id == q_entry.file_id) | (QuarantineFile.file_hash == file_hash) | (QuarantineFile.original_filename == filename)
+            (QuarantineFile.file_id == q_entry.file_id) | (QuarantineFile.file_hash == file_hash)
         ).delete()
 
         # Register in VerifiedCleanArtifact Trust Registry
         if file_hash:
             existing_trust = db.query(VerifiedCleanArtifact).filter(
-                (VerifiedCleanArtifact.sha256 == file_hash) | (VerifiedCleanArtifact.original_filename == filename)
+                VerifiedCleanArtifact.sha256 == file_hash
             ).first()
             if existing_trust:
                 existing_trust.verification_status = "VERIFIED_CLEAN"
@@ -1659,7 +1688,7 @@ def get_user_activity_timeline(
     db: Session = Depends(get_db)
 ):
     """Returns the chronological security timeline for a user."""
-    if current_user.role.upper() != "ADMIN" and current_user.id != user_id:
+    if current_user.role.upper() not in ["ADMIN", "SECURITY_ANALYST"] and current_user.id != user_id:
         raise HTTPException(status_code=403, detail="Access denied. You can only view your own activity timeline.")
 
     u = db.query(User).filter(User.id == user_id).first()
@@ -1787,11 +1816,13 @@ async def admin_upload_file_for_user(
             detail="Administrators cannot ingest files into another Administrator's vault. Select a standard user account."
         )
 
-    raw_bytes = await file.read()
+    raw_bytes = await file.read(MAX_UPLOAD_SIZE_BYTES + 1)
     file_size = len(raw_bytes)
 
     if file_size == 0:
         raise HTTPException(status_code=400, detail="Cannot upload empty file.")
+    if file_size > MAX_UPLOAD_SIZE_BYTES:
+        raise HTTPException(status_code=413, detail=f"File exceeds the {format_size(MAX_UPLOAD_SIZE_BYTES)} upload limit.")
 
     recalculate_user_storage(db, target_user.id)
     if target_user.used_quota_bytes + file_size > target_user.quota_bytes:
@@ -1809,7 +1840,7 @@ async def admin_upload_file_for_user(
 
     # Check Trust Registry
     trusted_artifact = db.query(VerifiedCleanArtifact).filter(
-        (VerifiedCleanArtifact.sha256 == sha256) | (VerifiedCleanArtifact.original_filename == clean_filename),
+        VerifiedCleanArtifact.sha256 == sha256,
         VerifiedCleanArtifact.verification_status == "VERIFIED_CLEAN"
     ).first()
 

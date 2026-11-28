@@ -1,28 +1,36 @@
 """
 SecureCloud - Server Runner
+
+Local:      python backend/run.py            (auto-reload, 127.0.0.1:8000)
+Container:  python backend/run.py            (production, 0.0.0.0:$PORT)
 """
 
-import uvicorn
 import os
 import sys
 
-# Ensure parent directory is in sys.path
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
+import uvicorn  # noqa: E402
+
+from backend.app.config import IS_PRODUCTION, HOSTING_PLATFORM, PORT  # noqa: E402
+
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", 8000))
-    is_prod = os.getenv("ENVIRONMENT") == "production" or bool(os.getenv("RAILWAY_ENVIRONMENT"))
-    # In cloud containers (like Railway), bind to 0.0.0.0 so external proxy can connect
-    default_host = "0.0.0.0" if (is_prod or os.getenv("PORT")) else "127.0.0.1"
-    host = os.getenv("HOST", default_host)
-    
-    print(f"Starting SecureCloud on http://{host}:{port} (production={is_prod})")
+    in_container = IS_PRODUCTION or HOSTING_PLATFORM != "local" or bool(os.getenv("PORT"))
+    host = os.getenv("HOST", "0.0.0.0" if in_container else "127.0.0.1")
+    reload = not IS_PRODUCTION and os.getenv("RELOAD", "1") == "1" and not in_container
+
+    print(f"Starting SecureCloud on http://{host}:{PORT} (production={IS_PRODUCTION}, platform={HOSTING_PLATFORM})")
     uvicorn.run(
         "backend.app.main:app",
         host=host,
-        port=port,
-        reload=not is_prod,
-        reload_dirs=[os.path.join(BASE_DIR, "backend")] if not is_prod else None
+        port=PORT,
+        reload=reload,
+        reload_dirs=[os.path.join(BASE_DIR, "backend")] if reload else None,
+        proxy_headers=True,
+        forwarded_allow_ips="*",
+        # Single worker: rate limiting and telemetry counters are in-process.
+        workers=1,
+        log_level=os.getenv("LOG_LEVEL", "info").lower(),
     )

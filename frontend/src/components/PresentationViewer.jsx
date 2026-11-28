@@ -5,7 +5,7 @@ import {
   FileText, Columns, Layout, Printer, MessageSquare, Check
 } from 'lucide-react';
 
-export function PresentationViewer({ presentationData, data, filename, isFullscreen = false, downloadUrl }) {
+export function PresentationViewer({ presentationData, data, filename, isFullscreen = false, downloadUrl, onDownload }) {
   const pData = presentationData || data || {};
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [zoom, setZoom] = useState(100);
@@ -52,9 +52,10 @@ export function PresentationViewer({ presentationData, data, filename, isFullscr
         <p className="text-xs text-slate-400 max-w-md mb-4 font-mono">
           {pData?.error || 'Presentation archive secured in enclave. Full visual slide deck can be downloaded below for complete transitions and animations.'}
         </p>
-        {downloadUrl && (
+        {(downloadUrl || onDownload) && (
           <a
-            href={downloadUrl}
+            href={downloadUrl || '#'}
+            onClick={onDownload ? (e) => { e.preventDefault(); onDownload(); } : undefined}
             download={filename}
             className="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-2 transition shadow-lg"
           >

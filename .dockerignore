@@ -1,27 +1,40 @@
-# Version control
+# Version control & CI
 .git
+.github
 .gitignore
 
-# Dependencies
+# Dependencies & build output (rebuilt inside the image)
 node_modules
 frontend/node_modules
-env
-venv
+frontend/dist
+**/__pycache__
+**/*.pyc
+.pytest_cache
 .venv
-__pycache__
-*.pyc
-*.pyo
+venv
+env
 
-# IDE & OS
+# Local state: never bake databases, uploads, or secrets into an image
+*.db
+*.sqlite3
+storage/
+data/
+.jwt_secret
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+
+# Docs, tests and dev tooling not needed at runtime
+tests/
+scripts/
+*.pdf
+*.docx
+grafana/
+prometheus/
 .vscode
 .idea
 .DS_Store
 Thumbs.db
-
-# Logs & temp
 *.log
-scratch/
-.tempmediaStorage/
-backend/__pycache__/
-ml/__pycache__/
-scripts/__pycache__/

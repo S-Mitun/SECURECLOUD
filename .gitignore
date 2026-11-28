@@ -20,15 +20,18 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Database & Storage
-storage/temp/
-storage/cache/
-storage/uploads/
-storage/quarantine/
-storage/versions/
-storage/confidential/
+# Database & Storage (runtime state - never commit user data)
+storage/*
+!storage/.gitkeep
+data/
 *.db
 *.sqlite3
+.jwt_secret
+
+# Test & tooling caches
+.pytest_cache/
+.coverage
+htmlcov/
 
 # Environment variables & secrets
 .env

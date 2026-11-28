@@ -42,9 +42,11 @@ export function Login() {
           email,
           user: res.user,
           temp_token: res.temp_token,
-          two_factor_code: res.two_factor_code
+          two_factor_code: res.two_factor_code,
+          code_delivery: res.code_delivery,
+          message: res.message
         });
-        showToast('Two-Factor Authentication (2FA) required. Confirmation code displayed.', 'info');
+        showToast(res.message || 'Two-Factor Authentication (2FA) required.', 'info');
         return;
       }
 
@@ -99,7 +101,7 @@ export function Login() {
         username,
         email,
         password,
-        role: portal === 'ADMIN' ? 'ADMIN' : 'USER'
+        role: 'USER'
       });
 
       showToast(`Account created! Welcome, ${res.user.username}.`, 'success');
@@ -181,7 +183,7 @@ export function Login() {
             </button>
             <button
               type="button"
-              onClick={() => setPortal('ADMIN')}
+              onClick={() => { setPortal('ADMIN'); if (tab === 'register') setTab('login'); }}
               className={`py-2 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 ${
                 portal === 'ADMIN' ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-white'
               }`}
@@ -202,6 +204,7 @@ export function Login() {
             >
               Sign In
             </button>
+            {portal !== 'ADMIN' && (
             <button
               onClick={() => setTab('register')}
               className={`flex-1 pb-2 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
@@ -210,6 +213,7 @@ export function Login() {
             >
               Register
             </button>
+            )}
             <button
               onClick={() => setTab('forgot')}
               className={`flex-1 pb-2 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
@@ -236,28 +240,33 @@ export function Login() {
               </div>
               
               <p className="text-xs text-slate-300 leading-relaxed">
-                A secure 6-digit one-time authorization token has been dispatched to the registered security channel for <strong className="text-white">{totpPrompt.email}</strong>.
+                {totpPrompt.code_delivery === 'totp'
+                  ? <>Open your authenticator app and enter the current 6-digit code for <strong className="text-white">{totpPrompt.email}</strong>.</>
+                  : totpPrompt.code_delivery === 'email'
+                    ? <>A 6-digit verification code was emailed to <strong className="text-white">{totpPrompt.email}</strong>. It expires in 10 minutes.</>
+                    : <>A 6-digit verification code was issued for <strong className="text-white">{totpPrompt.email}</strong>.</>}
               </p>
 
-              {/* Secure Dispatch Simulator for testing / evaluation */}
-              <div className="bg-slate-950/90 p-3 rounded-lg border border-slate-800 space-y-1.5">
-                <div className="text-[10px] text-slate-400 font-mono flex items-center justify-between">
-                  <span>DISPATCHED TOKEN (DEMO / TEST CHANNEL):</span>
-                  <span className="text-emerald-400 font-bold">DISPATCHED</span>
+              {/* Demo delivery: shown only when the server has no email provider configured */}
+              {totpPrompt.two_factor_code && (
+                <div className="bg-slate-950/90 p-3 rounded-lg border border-amber-500/40 space-y-1.5">
+                  <div className="text-[10px] text-amber-300 font-mono flex items-center justify-between">
+                    <span>DEMO MODE · NO EMAIL PROVIDER CONFIGURED</span>
+                  </div>
+                  <div className="flex items-center justify-between bg-slate-900 px-3 py-1.5 rounded border border-slate-700">
+                    <span className="font-mono text-sm font-bold text-indigo-300 tracking-widest">
+                      {totpPrompt.two_factor_code}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setTotpCode(totpPrompt.two_factor_code || '')}
+                      className="text-[10px] font-mono text-sky-400 hover:text-sky-300 font-bold underline"
+                    >
+                      Auto-Fill Code
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between bg-slate-900 px-3 py-1.5 rounded border border-slate-700">
-                  <span className="font-mono text-sm font-bold text-indigo-300 tracking-widest">
-                    {totpPrompt.two_factor_code || '849201'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setTotpCode(totpPrompt.two_factor_code || '')}
-                    className="text-[10px] font-mono text-sky-400 hover:text-sky-300 font-bold underline"
-                  >
-                    Auto-Fill Code
-                  </button>
-                </div>
-              </div>
+              )}
             </div>
 
             <div>
@@ -494,7 +503,7 @@ export function Login() {
                   type="text"
                   value={resetToken}
                   onChange={(e) => setResetToken(e.target.value)}
-                  placeholder="Paste 64-character token"
+                  placeholder="6-digit reset code"
                   className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-white font-mono focus:outline-none focus:border-sky-500"
                   required
                 />

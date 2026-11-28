@@ -25,9 +25,9 @@ from backend.app.database import get_db
 from backend.app.models.models import User, FileRecord, ConfidentialFile
 from backend.app.schemas.schemas import ConfidentialLockRequest, ConfidentialUnlockRequest
 from backend.app.security.auth_utils import get_current_user
-from backend.app.security.pin_crypto import hash_pin, verify_pin_hash, encrypt_file_data, decrypt_file_data
+from backend.app.security.pin_crypto import hash_pin, verify_pin_hash, encrypt_file_data, decrypt_file_data, seal_secret, unseal_secret
 from backend.app.services.audit_service import AuditService
-from backend.app.services.storage_service import format_size, resolve_storage_path
+from backend.app.services.storage_service import format_size, resolve_storage_path, load_file_bytes, delete_file_from_storage
 
 def to_ist(dt: Optional[datetime]) -> str:
     if not dt:
@@ -43,6 +43,93 @@ def to_ist_short(dt: Optional[datetime]) -> str:
 
 router = APIRouter(prefix="/api/confidential", tags=["Confidential Vault"])
 
+def _verify_pin_with_lockout(f: FileRecord, c_meta: ConfidentialFile, pin: str, current_user: User, db: Session) -> None:
+    """Progressive lockout (3 -> 30 min, 6 -> 2 h, 9 -> permanent) shared by every PIN-checking endpoint."""
+    # 1. Check Permanent Lockout
+    if c_meta.is_permanently_locked or (c_meta.failed_attempts and c_meta.failed_attempts >= 9):
+        c_meta.is_permanently_locked = True
+        db.commit()
+        raise HTTPException(
+            status_code=403,
+            detail="File locked permanently. Cannot open ever sorry. Security threshold exceeded."
+        )
+
+    # 2. Check Timed Lockout (30 min or 2 hrs)
+    now = datetime.utcnow()
+    if c_meta.locked_until and c_meta.locked_until > now:
+        remaining_secs = int((c_meta.locked_until - now).total_seconds())
+        rem_min = (remaining_secs // 60) + 1
+        lock_label = "30 minutes" if c_meta.lockout_stage == 1 else "2 hours"
+        raise HTTPException(
+            status_code=423,
+            detail=f"File locked for {lock_label} due to consecutive failed PIN attempts. Try again later in {rem_min} minute(s)."
+        )
+
+    # If timed lockout expired, clear locked_until
+    if c_meta.locked_until and c_meta.locked_until <= now:
+        c_meta.locked_until = None
+        db.commit()
+
+    # 3. Check PIN Verification
+    if not verify_pin_hash(pin, c_meta.pin_hash):
+        c_meta.failed_attempts = (c_meta.failed_attempts or 0) + 1
+        fa = c_meta.failed_attempts
+
+        AuditService.log(
+            db, "UNLOCK_CONFIDENTIAL_FAIL", f"File {f.filename}", "FAILED",
+            f"Incorrect PIN attempt #{fa}", user_id=current_user.id, username=current_user.username
+        )
+
+        if fa == 1:
+            db.commit()
+            raise HTTPException(status_code=400, detail="Incorrect PIN. 2 attempts remaining.")
+        elif fa == 2:
+            db.commit()
+            raise HTTPException(status_code=400, detail="Incorrect PIN. WARNING: Only 1 attempt remaining before 30-minute lockout!")
+        elif fa == 3:
+            c_meta.lockout_stage = 1
+            c_meta.locked_until = datetime.utcnow() + timedelta(minutes=30)
+            db.commit()
+            raise HTTPException(
+                status_code=423,
+                detail="File locked for 30 minutes due to 3 consecutive failed attempts. Try again later."
+            )
+        elif fa == 4:
+            db.commit()
+            raise HTTPException(status_code=400, detail="Incorrect PIN. 2 attempts remaining before 2-hour lockout.")
+        elif fa == 5:
+            db.commit()
+            raise HTTPException(status_code=400, detail="Incorrect PIN. WARNING: Only 1 attempt remaining before 2-hour lockout!")
+        elif fa == 6:
+            c_meta.lockout_stage = 2
+            c_meta.locked_until = datetime.utcnow() + timedelta(hours=2)
+            db.commit()
+            raise HTTPException(
+                status_code=423,
+                detail="File locked for 2 hours due to repeated failed attempts. Try again later."
+            )
+        elif fa == 7:
+            db.commit()
+            raise HTTPException(status_code=400, detail="Incorrect PIN. 2 attempts remaining before PERMANENT LOCKOUT.")
+        elif fa == 8:
+            db.commit()
+            raise HTTPException(status_code=400, detail="Incorrect PIN. FINAL WARNING: Only 1 attempt remaining before PERMANENT LOCKOUT!")
+        else:
+            c_meta.lockout_stage = 3
+            c_meta.is_permanently_locked = True
+            c_meta.locked_until = None
+            db.commit()
+            raise HTTPException(
+                status_code=403,
+                detail="File locked permanently. Cannot open ever sorry."
+            )
+
+    # 4. Correct PIN -> Reset Lockout Status
+    c_meta.failed_attempts = 0
+    c_meta.lockout_stage = 0
+    c_meta.locked_until = None
+    db.commit()
+
 def _process_lock(file_id: str, pin: str, save_password: bool, current_user: User, db: Session):
     f = db.query(FileRecord).filter(
         FileRecord.id == file_id,
@@ -56,12 +143,10 @@ def _process_lock(file_id: str, pin: str, save_password: bool, current_user: Use
     if f.is_confidential:
         raise HTTPException(status_code=400, detail="File is already marked as confidential.")
 
-    f.storage_path = resolve_storage_path(f.storage_path)
-    if not os.path.exists(f.storage_path):
+    raw_bytes = load_file_bytes(f, db)
+    if raw_bytes is None:
         raise HTTPException(status_code=404, detail="Physical file not found.")
-
-    with open(f.storage_path, "rb") as fp:
-        raw_bytes = fp.read()
+    original_location = f.storage_path
 
     salt_b64, pin_hash = hash_pin(pin)
     encrypted_bytes = encrypt_file_data(raw_bytes, pin, salt_b64)
@@ -71,9 +156,9 @@ def _process_lock(file_id: str, pin: str, save_password: bool, current_user: Use
     with open(confidential_path, "wb") as enc_file:
         enc_file.write(encrypted_bytes)
 
-    if os.path.exists(f.storage_path) and f.storage_path != confidential_path:
+    if original_location and original_location != confidential_path:
         try:
-            os.remove(f.storage_path)
+            delete_file_from_storage(original_location)
         except Exception:
             pass
 
@@ -86,7 +171,7 @@ def _process_lock(file_id: str, pin: str, save_password: bool, current_user: Use
         pin_salt=salt_b64,
         pin_hash=pin_hash,
         encrypted_key="AES-256-GCM-PBKDF2",
-        saved_pin=pin if save_password else None,
+        saved_pin=seal_secret(pin) if save_password else None,
         created_at=datetime.utcnow()
     )
     db.add(c_meta)
@@ -182,7 +267,7 @@ def get_confidential_saved_passwords(
             "filename": f.filename,
             "file_size_formatted": format_size(f.file_size),
             "encryption_type": "AES-256-GCM (PBKDF2)",
-            "saved_pin": c.saved_pin,
+            "saved_pin": unseal_secret(c.saved_pin),
             "has_saved_pin": True,
             "created_at": to_ist_short(c.created_at)
         })
@@ -202,90 +287,7 @@ def _process_unlock(file_id: str, pin: str, current_user: User, db: Session):
     if not c_meta:
         raise HTTPException(status_code=400, detail="Missing vault encryption metadata.")
 
-    # 1. Check Permanent Lockout
-    if c_meta.is_permanently_locked or (c_meta.failed_attempts and c_meta.failed_attempts >= 9):
-        c_meta.is_permanently_locked = True
-        db.commit()
-        raise HTTPException(
-            status_code=403,
-            detail="File locked permanently. Cannot open ever sorry. Security threshold exceeded."
-        )
-
-    # 2. Check Timed Lockout (30 min or 2 hrs)
-    now = datetime.utcnow()
-    if c_meta.locked_until and c_meta.locked_until > now:
-        remaining_secs = int((c_meta.locked_until - now).total_seconds())
-        rem_min = (remaining_secs // 60) + 1
-        lock_label = "30 minutes" if c_meta.lockout_stage == 1 else "2 hours"
-        raise HTTPException(
-            status_code=423,
-            detail=f"File locked for {lock_label} due to consecutive failed PIN attempts. Try again later in {rem_min} minute(s)."
-        )
-
-    # If timed lockout expired, clear locked_until
-    if c_meta.locked_until and c_meta.locked_until <= now:
-        c_meta.locked_until = None
-        db.commit()
-
-    # 3. Check PIN Verification
-    if not verify_pin_hash(pin, c_meta.pin_hash):
-        c_meta.failed_attempts = (c_meta.failed_attempts or 0) + 1
-        fa = c_meta.failed_attempts
-
-        AuditService.log(
-            db, "UNLOCK_CONFIDENTIAL_FAIL", f"File {f.filename}", "FAILED",
-            f"Incorrect PIN attempt #{fa}", user_id=current_user.id, username=current_user.username
-        )
-
-        if fa == 1:
-            db.commit()
-            raise HTTPException(status_code=400, detail="Incorrect PIN. 2 attempts remaining.")
-        elif fa == 2:
-            db.commit()
-            raise HTTPException(status_code=400, detail="Incorrect PIN. WARNING: Only 1 attempt remaining before 30-minute lockout!")
-        elif fa == 3:
-            c_meta.lockout_stage = 1
-            c_meta.locked_until = datetime.utcnow() + timedelta(minutes=30)
-            db.commit()
-            raise HTTPException(
-                status_code=423,
-                detail="File locked for 30 minutes due to 3 consecutive failed attempts. Try again later."
-            )
-        elif fa == 4:
-            db.commit()
-            raise HTTPException(status_code=400, detail="Incorrect PIN. 2 attempts remaining before 2-hour lockout.")
-        elif fa == 5:
-            db.commit()
-            raise HTTPException(status_code=400, detail="Incorrect PIN. WARNING: Only 1 attempt remaining before 2-hour lockout!")
-        elif fa == 6:
-            c_meta.lockout_stage = 2
-            c_meta.locked_until = datetime.utcnow() + timedelta(hours=2)
-            db.commit()
-            raise HTTPException(
-                status_code=423,
-                detail="File locked for 2 hours due to repeated failed attempts. Try again later."
-            )
-        elif fa == 7:
-            db.commit()
-            raise HTTPException(status_code=400, detail="Incorrect PIN. 2 attempts remaining before PERMANENT LOCKOUT.")
-        elif fa == 8:
-            db.commit()
-            raise HTTPException(status_code=400, detail="Incorrect PIN. FINAL WARNING: Only 1 attempt remaining before PERMANENT LOCKOUT!")
-        else:
-            c_meta.lockout_stage = 3
-            c_meta.is_permanently_locked = True
-            c_meta.locked_until = None
-            db.commit()
-            raise HTTPException(
-                status_code=403,
-                detail="File locked permanently. Cannot open ever sorry."
-            )
-
-    # 4. Correct PIN -> Reset Lockout Status
-    c_meta.failed_attempts = 0
-    c_meta.lockout_stage = 0
-    c_meta.locked_until = None
-    db.commit()
+    _verify_pin_with_lockout(f, c_meta, pin, current_user, db)
 
     f.storage_path = resolve_storage_path(f.storage_path)
     if not os.path.exists(f.storage_path):
@@ -474,13 +476,20 @@ def unlock_and_download_confidential_file(
         raise HTTPException(status_code=404, detail="File not found.")
 
     c_meta = f.confidential_meta
-    if not c_meta or not verify_pin_hash(req.pin, c_meta.pin_hash):
-        raise HTTPException(status_code=401, detail="Incorrect 6-digit PIN or password.")
+    if not c_meta:
+        raise HTTPException(status_code=400, detail="Missing vault encryption metadata.")
+    _verify_pin_with_lockout(f, c_meta, req.pin, current_user, db)
 
+    f.storage_path = resolve_storage_path(f.storage_path)
+    if not f.storage_path or not os.path.exists(f.storage_path):
+        raise HTTPException(status_code=404, detail="Vault file missing.")
     with open(f.storage_path, "rb") as enc_file:
         encrypted_bytes = enc_file.read()
 
-    decrypted_bytes = decrypt_file_data(encrypted_bytes, req.pin, c_meta.pin_salt)
+    try:
+        decrypted_bytes = decrypt_file_data(encrypted_bytes, req.pin, c_meta.pin_salt)
+    except Exception:
+        raise HTTPException(status_code=500, detail="Decryption failed. Data might be corrupted.")
 
     return StreamingResponse(
         io.BytesIO(decrypted_bytes),
