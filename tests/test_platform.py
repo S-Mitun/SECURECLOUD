@@ -102,3 +102,16 @@ def test_platform_detection(monkeypatch):
         monkeypatch.delenv("RENDER")
         monkeypatch.setenv("ENVIRONMENT", "test")
         importlib.reload(config)
+
+
+def test_postgres_tables_have_row_level_security(db):
+    """On Postgres (CI job / production), every app table has RLS enabled."""
+    from sqlalchemy import text
+    from backend.app.database import IS_SQLITE, Base
+    if IS_SQLITE:
+        import pytest
+        pytest.skip("Row level security is a Postgres feature")
+    rows = db.execute(text("SELECT relname, relrowsecurity FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace")).all()
+    status = {name: rls for name, rls in rows}
+    missing = [t.name for t in Base.metadata.sorted_tables if not status.get(t.name)]
+    assert missing == []
