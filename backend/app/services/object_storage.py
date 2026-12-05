@@ -11,7 +11,7 @@ from typing import Dict, Any, Tuple, Optional
 from pathlib import Path
 
 from backend.app.config import (
-    S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY, S3_BUCKET, S3_REGION, S3_ENABLED,
+    S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY, S3_BUCKET, S3_REGION, S3_ENABLED, STORAGE_BACKEND,
     STORAGE_DIR, UPLOADS_DIR, QUARANTINE_DIR, CONFIDENTIAL_DIR, RECYCLE_BIN_DIR
 )
 
@@ -219,19 +219,138 @@ class LocalStorageProvider(BaseStorageProvider):
         return False, "Local storage directory not writable"
 
 
+DB_PREFIX = "db://"
+
+
+class DatabaseStorageProvider(BaseStorageProvider):
+    """
+    Stores file bytes in the application database (table ``stored_objects``).
+
+    Durable wherever the database is (e.g. Supabase / Neon Postgres) with no
+    extra storage service or credentials. Identifiers look like ``db://uploads/...``.
+    Paths written by the local provider before switching are still readable and
+    deletable, so existing records keep working.
+    """
+
+    def __init__(self):
+        self._local = LocalStorageProvider()
+
+    @staticmethod
+    def _normalize_key(key_or_path: str) -> str:
+        norm = str(key_or_path).replace("\\", "/")
+        if norm.startswith(DB_PREFIX):
+            return norm[len(DB_PREFIX):]
+        if norm.startswith("s3://"):
+            norm = "/".join(norm.split("/")[3:])
+        if "storage/" in norm:
+            norm = norm.split("storage/")[-1]
+        return norm.lstrip("/")
+
+    @staticmethod
+    def _session():
+        from backend.app.database import SessionLocal
+        return SessionLocal()
+
+    def _is_legacy_local(self, key_or_path: str) -> bool:
+        s = str(key_or_path)
+        return not s.startswith(DB_PREFIX) and self._local.exists(s)
+
+    def save_bytes(self, key: str, data: bytes, content_type: str = "application/octet-stream") -> str:
+        from backend.app.models.models import StoredObject
+        clean = self._normalize_key(key)
+        db = self._session()
+        try:
+            row = db.get(StoredObject, clean)
+            if row is None:
+                row = StoredObject(key=clean)
+                db.add(row)
+            row.data = data
+            row.content_type = content_type or "application/octet-stream"
+            row.size_bytes = len(data)
+            db.commit()
+        finally:
+            db.close()
+        return f"{DB_PREFIX}{clean}"
+
+    def read_bytes(self, key_or_path: str) -> bytes:
+        from backend.app.models.models import StoredObject
+        db = self._session()
+        try:
+            row = db.get(StoredObject, self._normalize_key(key_or_path))
+            if row is not None:
+                return bytes(row.data)
+        finally:
+            db.close()
+        if self._is_legacy_local(key_or_path):
+            return self._local.read_bytes(key_or_path)
+        raise FileNotFoundError(f"Stored object not found: {key_or_path}")
+
+    def delete(self, key_or_path: str) -> bool:
+        from backend.app.models.models import StoredObject
+        removed = False
+        db = self._session()
+        try:
+            row = db.get(StoredObject, self._normalize_key(key_or_path))
+            if row is not None:
+                db.delete(row)
+                db.commit()
+                removed = True
+        finally:
+            db.close()
+        if self._is_legacy_local(key_or_path):
+            removed = self._local.delete(key_or_path) or removed
+        return removed
+
+    def exists(self, key_or_path: str) -> bool:
+        from backend.app.models.models import StoredObject
+        db = self._session()
+        try:
+            found = db.query(StoredObject.key).filter(StoredObject.key == self._normalize_key(key_or_path)).first() is not None
+        finally:
+            db.close()
+        return found or self._is_legacy_local(key_or_path)
+
+    def generate_presigned_url(self, key_or_path: str, expires_in: int = 3600) -> Optional[str]:
+        return None
+
+    def get_provider_name(self) -> str:
+        return "Database Object Storage (stored_objects table)"
+
+    def check_health(self) -> Tuple[bool, str]:
+        from sqlalchemy import func
+        from backend.app.models.models import StoredObject
+        db = self._session()
+        try:
+            count, total = db.query(func.count(StoredObject.key), func.coalesce(func.sum(StoredObject.size_bytes), 0)).one()
+            return True, f"Connected ({count} objects, {int(total)} bytes)"
+        except Exception as e:
+            return False, f"Database storage error: {type(e).__name__}"
+        finally:
+            db.close()
+
+
 # Singleton instance manager
 _storage_provider_instance: Optional[BaseStorageProvider] = None
 
+
 def get_storage_provider() -> BaseStorageProvider:
-    """Returns the configured storage provider (S3 if credentials exist, otherwise Local)."""
+    """Returns the provider selected by STORAGE_BACKEND (see config.py)."""
     global _storage_provider_instance
     if _storage_provider_instance is None:
-        if S3_ENABLED:
+        if STORAGE_BACKEND == "s3":
             try:
                 _storage_provider_instance = S3StorageProvider()
             except Exception as e:
                 print(f"[Storage Warning] Failed to initialize S3 provider ({e}); falling back to Local.")
                 _storage_provider_instance = LocalStorageProvider()
+        elif STORAGE_BACKEND == "database":
+            _storage_provider_instance = DatabaseStorageProvider()
         else:
             _storage_provider_instance = LocalStorageProvider()
     return _storage_provider_instance
+
+
+def set_storage_provider(provider: Optional[BaseStorageProvider]) -> None:
+    """Overrides the active provider (used by tests); None resets to the configured one."""
+    global _storage_provider_instance
+    _storage_provider_instance = provider

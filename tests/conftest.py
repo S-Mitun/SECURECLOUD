@@ -26,10 +26,20 @@ os.environ.update({
     "SEED_DEMO_ACCOUNTS": "true",
     "LOG_LEVEL": "WARNING",
 })
-for var in ("DATABASE_URL", "STORAGE_DIR", "ALLOW_ADMIN_SELF_REGISTRATION", "ADMIN_REGISTRATION_CODE", "SMTP_HOST", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET",
+# Optional: run the whole suite against a real database / storage backend, e.g.
+#   TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/securecloud_test
+#   TEST_STORAGE_BACKEND=database
+_test_db_url = os.environ.pop("TEST_DATABASE_URL", "")
+_test_storage = os.environ.pop("TEST_STORAGE_BACKEND", "")
+for var in ("DATABASE_URL", "STORAGE_BACKEND", "STORAGE_DIR", "ALLOW_ADMIN_SELF_REGISTRATION", "ADMIN_REGISTRATION_CODE", "SMTP_HOST", "S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_BUCKET",
             "SUPABASE_URL", "SUPABASE_JWT_SECRET", "SUPABASE_ANON_KEY", "SUPABASE_KEY", "METRICS_TOKEN",
             "RENDER", "RAILWAY_ENVIRONMENT"):
     os.environ.pop(var, None)
+
+if _test_db_url:
+    os.environ["DATABASE_URL"] = _test_db_url
+if _test_storage:
+    os.environ["STORAGE_BACKEND"] = _test_storage
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

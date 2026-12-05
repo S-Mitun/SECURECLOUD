@@ -152,12 +152,15 @@ def _health_payload():
         db_status = f"DEGRADED ({type(e).__name__})"
 
     storage_info = get_active_storage_info()
-    if storage_info.get("provider", "").startswith("S3") and storage_info.get("is_healthy"):
-        storage_status = "S3 AVAILABLE"
-    elif storage_info.get("provider", "").startswith("S3"):
-        storage_status = "S3 DEGRADED"
+    provider_name = storage_info.get("provider", "")
+    healthy = storage_info.get("is_healthy")
+    if provider_name.startswith("S3"):
+        storage_status = "S3 AVAILABLE" if healthy else "S3 DEGRADED"
+    elif provider_name.startswith("Database"):
+        storage_status = "DATABASE AVAILABLE" if healthy else "DATABASE DEGRADED"
     else:
         storage_status = "LOCAL FALLBACK"
+    durable = storage_status in ("S3 AVAILABLE", "DATABASE AVAILABLE")
 
     ml_status = "AVAILABLE" if (ML_DIR / "models" / "active_model.joblib").exists() else "UNAVAILABLE"
 
@@ -177,6 +180,8 @@ def _health_payload():
         "uptime_seconds": int(time.time() - _STARTED_AT),
         "database": db_status,
         "database_engine": engine.dialect.name,
+        # True only when both records and file bytes survive restarts/redeploys.
+        "persistent_data": engine.dialect.name != "sqlite" and durable,
         "storage": storage_status,
         "ml": ml_status,
         "scanner": "Signature scanner active." if clam_avail else "Signature scanner unavailable; static/ML analysis continued.",
@@ -184,7 +189,7 @@ def _health_payload():
         "two_factor_delivery": "email" if SMTP_ENABLED else ("demo-inline" if DEMO_INLINE_CODES else "disabled"),
         "storage_details": {
             "mode": storage_info.get("provider", "local"),
-            "is_persistent_cloud": storage_status == "S3 AVAILABLE",
+            "is_persistent_cloud": durable,
             "detail": storage_info.get("detail", ""),
         },
     }

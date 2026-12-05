@@ -159,6 +159,16 @@ S3_BUCKET = _env_str("S3_BUCKET", "")
 S3_REGION = _env_str("S3_REGION", "us-east-1")
 S3_ENABLED = bool(S3_ACCESS_KEY and S3_SECRET_KEY and S3_BUCKET)
 
+# Where file bytes live: "s3", "database" (bytes stored in Postgres, durable with
+# no extra service), or "local" (disk under STORAGE_DIR, lost on ephemeral hosts).
+# "auto" picks s3 if configured, else database when DATABASE_URL is Postgres, else local.
+_storage_backend = _env_str("STORAGE_BACKEND", "auto").lower()
+if _storage_backend not in {"auto", "s3", "database", "local"}:
+    _storage_backend = "auto"
+if _storage_backend == "auto":
+    _storage_backend = "s3" if S3_ENABLED else ("database" if DATABASE_URL.startswith("postgresql") else "local")
+STORAGE_BACKEND = _storage_backend
+
 # Real ClamAV Malware Scanning Engine
 CLAMAV_HOST = _env_str("CLAMAV_HOST", "127.0.0.1")
 CLAMAV_PORT = _env_int("CLAMAV_PORT", 3310)

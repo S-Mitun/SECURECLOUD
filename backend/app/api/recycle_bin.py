@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from backend.app.database import get_db
+from backend.app.services.storage_service import delete_file_from_storage
 from backend.app.models.models import User, FileRecord, RecycleBinItem, FileVersion
 from backend.app.schemas.schemas import RecycleBinItemResponse
 from backend.app.security.auth_utils import get_current_user
@@ -120,18 +121,11 @@ def permanently_delete_file(
         # Delete versions from disk
         versions = db.query(FileVersion).filter(FileVersion.file_id == f.id).all()
         for v in versions:
-            if v.storage_path and os.path.exists(v.storage_path):
-                try:
-                    os.remove(v.storage_path)
-                except Exception:
-                    pass
+            if v.storage_path and v.storage_path != f.storage_path:
+                delete_file_from_storage(v.storage_path)
 
-        # Delete main file from disk
-        if f.storage_path and os.path.exists(f.storage_path):
-            try:
-                os.remove(f.storage_path)
-            except Exception:
-                pass
+        # Delete main file bytes (any storage backend)
+        delete_file_from_storage(f.storage_path)
 
         db.delete(f)
 

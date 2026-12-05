@@ -27,7 +27,9 @@ from backend.app.schemas.schemas import ConfidentialLockRequest, ConfidentialUnl
 from backend.app.security.auth_utils import get_current_user
 from backend.app.security.pin_crypto import hash_pin, verify_pin_hash, encrypt_file_data, decrypt_file_data, seal_secret, unseal_secret
 from backend.app.services.audit_service import AuditService
-from backend.app.services.storage_service import format_size, resolve_storage_path, load_file_bytes, delete_file_from_storage
+from backend.app.services.storage_service import (
+    format_size, resolve_storage_path, load_file_bytes, delete_file_from_storage, save_file_bytes,
+)
 
 def to_ist(dt: Optional[datetime]) -> str:
     if not dt:
@@ -151,10 +153,10 @@ def _process_lock(file_id: str, pin: str, save_password: bool, current_user: Use
     salt_b64, pin_hash = hash_pin(pin)
     encrypted_bytes = encrypt_file_data(raw_bytes, pin, salt_b64)
 
-    os.makedirs(CONFIDENTIAL_DIR, exist_ok=True)
-    confidential_path = os.path.join(CONFIDENTIAL_DIR, f"vault_{f.id}.enc")
-    with open(confidential_path, "wb") as enc_file:
-        enc_file.write(encrypted_bytes)
+    # Encrypted vault blob goes through the active storage provider (durable on S3 / database).
+    confidential_path = save_file_bytes(
+        f"confidential/{current_user.id}/vault_{f.id}.enc", encrypted_bytes, content_type="application/octet-stream"
+    )
 
     if original_location and original_location != confidential_path:
         try:
@@ -289,12 +291,9 @@ def _process_unlock(file_id: str, pin: str, current_user: User, db: Session):
 
     _verify_pin_with_lockout(f, c_meta, pin, current_user, db)
 
-    f.storage_path = resolve_storage_path(f.storage_path)
-    if not os.path.exists(f.storage_path):
+    encrypted_bytes = load_file_bytes(f, db)
+    if encrypted_bytes is None:
         raise HTTPException(status_code=404, detail="Vault file missing.")
-
-    with open(f.storage_path, "rb") as enc_file:
-        encrypted_bytes = enc_file.read()
 
     try:
         decrypted_bytes = decrypt_file_data(encrypted_bytes, pin, c_meta.pin_salt)
@@ -480,11 +479,9 @@ def unlock_and_download_confidential_file(
         raise HTTPException(status_code=400, detail="Missing vault encryption metadata.")
     _verify_pin_with_lockout(f, c_meta, req.pin, current_user, db)
 
-    f.storage_path = resolve_storage_path(f.storage_path)
-    if not f.storage_path or not os.path.exists(f.storage_path):
+    encrypted_bytes = load_file_bytes(f, db)
+    if encrypted_bytes is None:
         raise HTTPException(status_code=404, detail="Vault file missing.")
-    with open(f.storage_path, "rb") as enc_file:
-        encrypted_bytes = enc_file.read()
 
     try:
         decrypted_bytes = decrypt_file_data(encrypted_bytes, req.pin, c_meta.pin_salt)

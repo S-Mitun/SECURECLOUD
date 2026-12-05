@@ -12,7 +12,9 @@ def test_health_reports_components(client):
     assert body["status"] == "ok"
     assert body["database"] == "AVAILABLE"
     assert body["ml"] == "AVAILABLE"
-    assert body["storage"] == "LOCAL FALLBACK"
+    expected = {"local": "LOCAL FALLBACK", "database": "DATABASE AVAILABLE", "s3": "S3 AVAILABLE"}[config.STORAGE_BACKEND]
+    assert body["storage"] == expected
+    assert body["storage_details"]["is_persistent_cloud"] is (config.STORAGE_BACKEND != "local")
     assert body["version"] == config.APP_VERSION
     # ClamAV is optional: absence is reported honestly but does not make the app unhealthy
     assert body["health"] == "HEALTHY"

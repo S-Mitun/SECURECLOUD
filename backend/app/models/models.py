@@ -6,8 +6,8 @@ Complete enterprise RBAC, file storage, security scanning, IOC Threat Intelligen
 import uuid
 from datetime import datetime
 from sqlalchemy import (
-    Column, Integer, String, Boolean, Float, BigInteger, DateTime, 
-    ForeignKey, Text, JSON
+    Column, Integer, String, Boolean, Float, BigInteger, DateTime,
+    ForeignKey, Text, JSON, LargeBinary
 )
 from sqlalchemy.orm import relationship
 from backend.app.database import Base
@@ -432,6 +432,18 @@ class ThreatFeedSync(Base):
     records_updated = Column(Integer, default=0)
     records_failed = Column(Integer, default=0)
     error = Column(Text, nullable=True)
+
+
+class StoredObject(Base):
+    """File bytes for the "database" storage backend (durable on hosts without disks)."""
+    __tablename__ = "stored_objects"
+
+    key = Column(String(512), primary_key=True)
+    data = Column(LargeBinary, nullable=False)
+    content_type = Column(String(128), default="application/octet-stream")
+    size_bytes = Column(BigInteger, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
 class PasswordResetToken(Base):

@@ -16,7 +16,7 @@ from fastapi import HTTPException
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
-from backend.app.services.storage_service import ensure_physical_file, generate_file_presigned_url
+from backend.app.services.storage_service import ensure_physical_file, generate_file_presigned_url, load_file_bytes
 
 ACTIVE_CONTENT_MIME_PREFIXES = (
     "text/html", "application/xhtml", "image/svg", "text/xml", "application/xml",
@@ -63,6 +63,10 @@ def build_file_response(file_rec: Any, db: Optional[Session], inline: bool) -> R
     presigned = generate_file_presigned_url(file_rec.storage_path or "", expires_in=300)
     if presigned:
         return RedirectResponse(presigned, status_code=307)
+
+    data = load_file_bytes(file_rec, db)  # database storage backend
+    if data is not None:
+        return Response(content=data, media_type=media_type, headers=headers)
 
     raise HTTPException(
         status_code=404,

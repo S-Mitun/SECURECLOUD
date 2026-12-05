@@ -32,7 +32,7 @@ from backend.app.services.quarantine_service import QuarantineService
 from backend.app.services.audit_service import AuditService
 from backend.app.services.storage_service import (
     format_size, resolve_storage_path, recalculate_user_storage, get_user_storage_metrics,
-    compute_hashes, sanitize_filename, generate_storage_path
+    compute_hashes, sanitize_filename, generate_storage_path, delete_file_from_storage, save_file_bytes
 )
 from backend.app.services.telemetry_service import get_system_telemetry
 from backend.app.services.event_service import EventService
@@ -954,12 +954,7 @@ def purge_threat_file(
 
     # Delete physical file
     if f and f.storage_path:
-        resolved_path = resolve_storage_path(f.storage_path)
-        if resolved_path and os.path.exists(resolved_path):
-            try:
-                os.remove(resolved_path)
-            except Exception as e:
-                print(f"Purge file remove error: {e}")
+        delete_file_from_storage(f.storage_path)
 
     # Remove from quarantine & db
     if f:
@@ -1499,12 +1494,7 @@ def quarantine_action(
             f = db.query(FileRecord).filter(FileRecord.id == q_entry.file_id).first()
             if f:
                 if f.storage_path:
-                    resolved = resolve_storage_path(f.storage_path)
-                    if resolved and os.path.exists(resolved):
-                        try:
-                            os.remove(resolved)
-                        except Exception:
-                            pass
+                    delete_file_from_storage(f.storage_path)
                 db.delete(f)
         db.delete(q_entry)
         db.commit()
@@ -1859,8 +1849,10 @@ async def admin_upload_file_for_user(
     else:
         scan_result = predictor.predict_file(raw_bytes, clean_filename)
 
-    with open(storage_path, "wb") as fp:
-        fp.write(raw_bytes)
+    storage_path = save_file_bytes(
+        f"uploads/{target_user.id}/{file_id}/{clean_filename}", raw_bytes,
+        content_type=scan_result.get("detected_mime") or "application/octet-stream",
+    )
 
     file_rec = FileRecord(
         id=file_id,
