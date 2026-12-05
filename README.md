@@ -6,7 +6,7 @@ Most file-storage services simply save whatever you upload. SecureCloud inspects
 
 ### 👉 Try it live: **[securecloud-xur0.onrender.com](https://securecloud-xur0.onrender.com)**
 
-> The demo runs on a free hosting plan. If nobody has used it for a while, the first page load can take up to a minute while the server wakes up. Your account and files are saved permanently.
+> The demo runs on a free hosting plan. If nobody has used it for a while, the first page load can take up to a minute while the server wakes up. Your account and files are saved permanently: they are kept in a cloud database, so they are still there after the server sleeps, restarts or is updated. See [Where your data is kept](#where-your-data-is-kept).
 
 ---
 
@@ -65,11 +65,33 @@ SecureCloud is an educational and demonstration project, not a replacement for c
 
 - It analyses files **without running them**. It does not watch how a program behaves.
 - The antivirus-signature step only runs when a ClamAV server is connected. Otherwise the app says so and relies on the other checks.
-- Accounts and files are stored permanently in a PostgreSQL database. The free demo database holds about 500 MB in total, so keep test uploads small.
+- Accounts and files are stored permanently in a PostgreSQL database. The free demo database holds about 500 MB in total, so keep test uploads small. See [Where your data is kept](#where-your-data-is-kept).
+
+## Where your data is kept
+
+Everything you create on the live site is stored **permanently** in a PostgreSQL database hosted by [Supabase](https://supabase.com):
+
+| What | Where it lives |
+|---|---|
+| Accounts, sign-in sessions and settings | Database tables |
+| Your uploaded files, their older versions and recycle-bin items | Database, in a dedicated file-storage table |
+| Vault files (PIN-locked) | Database, encrypted before they are saved |
+| Quarantined files | Database, kept apart so they can't be opened or shared |
+| Share links, alerts and the audit log | Database tables |
+
+What this means for you:
+
+- **Nothing is lost when the server restarts.** The hosting service clears the server's own disk every time it sleeps, restarts or installs an update. Because both your records *and* your files' contents are in the database, none of that touches your data. This was tested by fully redeploying the live site and checking that every account was still there.
+- **One place, nothing to get out of sync.** A file's details and its contents are saved together, so you never end up with a file listed but missing, or the other way round.
+- **Locked down.** Only the SecureCloud server can read the tables. Supabase's public web access to the database is switched off for every table, and vault files are encrypted on top of that.
+- **Kept awake.** Free Supabase projects pause after a week without use, so an automatic daily health check keeps the database active.
+- **Size limit.** The free database holds about **500 MB in total**, including file contents, so keep demo uploads small. Each upload is also capped in size.
+
+Running it on your own computer? It uses a small database file and a folder on your disk instead (see below), and you can point it at your own PostgreSQL database at any time. For your own online copy, see [Put your own copy online](#put-your-own-copy-online).
 
 ## Built with
 
-**Backend:** Python, FastAPI, SQLAlchemy, LightGBM (machine learning) · **Frontend:** React, Vite, Tailwind CSS · **Hosting:** Docker on Render · **Storage:** SQLite or PostgreSQL, local disk or S3-compatible cloud storage
+**Backend:** Python, FastAPI, SQLAlchemy, LightGBM (machine learning) · **Frontend:** React, Vite, Tailwind CSS · **Hosting:** Docker on Render · **Storage:** PostgreSQL on Supabase for the live site (records and file contents); SQLite and local disk when run on your own computer; optional S3-compatible storage for large volumes
 
 ## Run it on your own computer
 
@@ -82,7 +104,7 @@ npm --prefix frontend run build
 python backend/run.py
 ```
 
-Then open <http://127.0.0.1:8000>. Two demo accounts are created automatically:
+Then open <http://127.0.0.1:8000>. Your data is saved on your computer, in `securecloud.db` and the `storage/` folder inside the project. Two demo accounts are created automatically:
 
 | Portal | Email | Password |
 |---|---|---|
@@ -91,7 +113,15 @@ Then open <http://127.0.0.1:8000>. Two demo accounts are created automatically:
 
 These defaults are for trying it on your own computer. Before putting a copy online, set your own passwords with the `DEMO_ADMIN_PASSWORD` and `DEMO_USER_PASSWORD` settings. To limit who can create admin accounts, set `ADMIN_REGISTRATION_CODE` (an invite code) or `ALLOW_ADMIN_SELF_REGISTRATION=false`.
 
-Want your own online copy? Click **[Deploy to Render](https://render.com/deploy?repo=https://github.com/S-Mitun/SECURECLOUD)**. The free plan is enough.
+## Put your own copy online
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. In the project, click **Connect** and copy the **Session pooler** connection string. Replace `[YOUR-PASSWORD]` (including the brackets) with your database password.
+3. Click **[Deploy to Render](https://render.com/deploy?repo=https://github.com/S-Mitun/SECURECLOUD)** and paste that string into the `DATABASE_URL` field. The free plan is enough.
+
+That single setting makes everything permanent: the app creates its tables on first start and stores both records and files in your database. If you leave `DATABASE_URL` empty, the site still works, but everything is erased whenever the server restarts.
+
+Need more than 500 MB? Add an S3-compatible bucket (such as Cloudflare R2 or Supabase Storage) with the `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` and `S3_BUCKET` settings. File contents then go to the bucket, and accounts stay in the database.
 
 ## Learn more
 
