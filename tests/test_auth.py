@@ -21,13 +21,54 @@ def test_register_returns_working_session(client, new_user):
     assert me.json()["role"] == "USER"
 
 
-@pytest.mark.parametrize("role", ["ADMIN", "SECURITY_ANALYST", "admin"])
-def test_privileged_self_registration_is_blocked(client, role):
-    res = client.post("/api/auth/register", json={
-        "username": f"evil_{role.lower()}", "email": f"evil_{role.lower()}@example.com",
-        "password": "Sup3rSecret!", "role": role,
+def _register(client, role, **extra):
+    import uuid
+    name = f"adm_{uuid.uuid4().hex[:8]}"
+    return client.post("/api/auth/register", json={
+        "username": name, "email": f"{name}@example.com", "password": "Sup3rSecret!", "role": role, **extra,
     })
-    assert res.status_code == 403
+
+
+@pytest.mark.parametrize("role", ["ADMIN", "SECURITY_ANALYST", "admin"])
+def test_admin_self_registration_enabled_by_default(client, db, role):
+    """Admins can create their own account through the Admin portal."""
+    from backend.app.models.models import SecurityEvent
+    res = _register(client, role)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["user"]["role"] == role.upper()
+    headers = {"Authorization": f"Bearer {body['access_token']}"}
+    # The new admin can use admin-only APIs and sign in through the Admin portal
+    assert client.get("/api/soc/users", headers=headers).status_code == 200
+    login_res = client.post("/api/auth/login", json={"email": body["user"]["email"], "password": "Sup3rSecret!", "portal": "ADMIN"})
+    assert login_res.status_code == 200
+    # ...and the sign-up is surfaced to the SOC as a high-severity event
+    evt = db.query(SecurityEvent).filter(SecurityEvent.user_id == body["user"]["id"]).first()
+    assert evt is not None and evt.event_type == "ADMIN_SELF_REGISTERED" and evt.severity == "HIGH"
+
+
+def test_admin_self_registration_can_be_disabled(client, monkeypatch):
+    from backend.app.api import auth as auth_api
+    monkeypatch.setattr(auth_api, "ALLOW_ADMIN_SELF_REGISTRATION", False)
+    assert _register(client, "ADMIN").status_code == 403
+    # Normal users can still register
+    assert _register(client, "USER").status_code == 200
+
+
+def test_admin_registration_code_enforced_when_configured(client, monkeypatch):
+    from backend.app.api import auth as auth_api
+    monkeypatch.setattr(auth_api, "ADMIN_REGISTRATION_CODE", "invite-1234")
+    assert _register(client, "ADMIN").status_code == 403
+    assert _register(client, "ADMIN", admin_code="wrong").status_code == 403
+    ok = _register(client, "ADMIN", admin_code="invite-1234")
+    assert ok.status_code == 200 and ok.json()["user"]["role"] == "ADMIN"
+    # The code never restricts normal user sign-up
+    assert _register(client, "USER").status_code == 200
+
+
+def test_unknown_role_falls_back_to_user(client):
+    res = _register(client, "ROOT")
+    assert res.status_code == 200 and res.json()["user"]["role"] == "USER"
 
 
 @pytest.mark.parametrize("payload", [

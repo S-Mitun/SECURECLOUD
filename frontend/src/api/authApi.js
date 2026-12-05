@@ -14,16 +14,21 @@ export const authApi = {
     });
   },
 
-  register: async ({ username, email, password, role = 'USER' }) => {
+  register: async ({ username, email, password, role = 'USER', admin_code = null }) => {
     return await apiClient('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({
         username,
         email,
         password,
-        role
+        role,
+        ...(admin_code ? { admin_code } : {})
       })
     });
+  },
+
+  getConfig: async () => {
+    return await apiClient('/api/auth/config');
   },
 
   logout: async () => {

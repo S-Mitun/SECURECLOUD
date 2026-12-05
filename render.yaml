@@ -40,6 +40,13 @@ services:
         value: "true"
       - key: DEMO_ADMIN_PASSWORD
         sync: false
+      # Anyone can create an ADMIN account from the Admin portal's Register tab.
+      # Set ADMIN_REGISTRATION_CODE to require an invite code, or set
+      # ALLOW_ADMIN_SELF_REGISTRATION=false to turn admin sign-up off.
+      - key: ALLOW_ADMIN_SELF_REGISTRATION
+        value: "true"
+      - key: ADMIN_REGISTRATION_CODE
+        sync: false
       - key: DEMO_USER_PASSWORD
         sync: false
       # Without SMTP, one-time codes are shown on screen and labelled "demo mode".

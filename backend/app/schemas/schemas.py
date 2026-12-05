@@ -11,8 +11,10 @@ class UserRegisterRequest(BaseModel):
     username: str = Field(..., min_length=3, max_length=50, pattern=r"^[A-Za-z0-9_.\-]+$")
     email: str = Field(..., min_length=5, max_length=128, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     password: str = Field(..., min_length=8, max_length=128)
-    # Only honoured for ADMIN/SECURITY_ANALYST when ALLOW_ADMIN_SELF_REGISTRATION is enabled.
+    # ADMIN / SECURITY_ANALYST is honoured when ALLOW_ADMIN_SELF_REGISTRATION is enabled,
+    # and then requires admin_code if ADMIN_REGISTRATION_CODE is configured.
     role: Optional[str] = "USER"
+    admin_code: Optional[str] = Field(None, max_length=128)
 
 class UserLoginRequest(BaseModel):
     email: str

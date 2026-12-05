@@ -18,7 +18,9 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
-from backend.app.config import ALLOW_ADMIN_SELF_REGISTRATION, DEFAULT_USER_QUOTA_BYTES, JWT_SECRET
+from backend.app.config import (
+    ALLOW_ADMIN_SELF_REGISTRATION, ADMIN_REGISTRATION_CODE, DEFAULT_USER_QUOTA_BYTES, JWT_SECRET,
+)
 from backend.app.database import get_db
 from backend.app.models.models import User, UserSession, PasswordResetToken
 from backend.app.schemas.schemas import (
@@ -89,7 +91,11 @@ def _issue_session(db: Session, user: User, client_ip: str, ua: str) -> str:
 
 @router.post("/register", response_model=TokenResponse)
 def register_user(req: UserRegisterRequest, request: Request, db: Session = Depends(get_db)):
-    """Registers a new account. Privileged roles require ALLOW_ADMIN_SELF_REGISTRATION."""
+    """
+    Registers a new account. USER accounts are always open. ADMIN / SECURITY_ANALYST
+    accounts require ALLOW_ADMIN_SELF_REGISTRATION and, if ADMIN_REGISTRATION_CODE
+    is set, the matching admin_code.
+    """
     check_ip_access(request, db)
     check_rate_limit(request, scope="register", max_requests=10, window_seconds=60)
     client_ip = get_client_ip(request)
@@ -105,6 +111,14 @@ def register_user(req: UserRegisterRequest, request: Request, db: Session = Depe
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Administrator accounts cannot be self-registered. Ask an existing administrator to promote your account."
         )
+    if requested_role in ADMIN_ROLES and ADMIN_REGISTRATION_CODE:
+        supplied = (req.admin_code or "").strip()
+        if not hmac.compare_digest(supplied.encode("utf-8"), ADMIN_REGISTRATION_CODE.encode("utf-8")):
+            EventService.record_event(
+                db, "ADMIN_REGISTRATION_BLOCKED", ip_address=client_ip, user_agent=ua,
+                result="BLOCKED", severity="HIGH", metadata={"requested_role": requested_role, "reason": "bad_admin_code"}
+            )
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid administrator registration code.")
     assigned_role = requested_role if requested_role in ADMIN_ROLES else "USER"
 
     email = req.email.strip().lower()
@@ -129,9 +143,13 @@ def register_user(req: UserRegisterRequest, request: Request, db: Session = Depe
     db.commit()
     db.refresh(new_user)
 
+    is_privileged = new_user.role in ADMIN_ROLES
     EventService.record_event(
-        db, "REGISTER", user_id=new_user.id, ip_address=client_ip, user_agent=ua,
-        result="SUCCESS", severity="INFO", metadata={"role": new_user.role, "username": new_user.username}
+        db, "ADMIN_SELF_REGISTERED" if is_privileged else "REGISTER", user_id=new_user.id,
+        ip_address=client_ip, user_agent=ua, result="SUCCESS",
+        # Privileged sign-ups are surfaced to the SOC as high-severity events.
+        severity="HIGH" if is_privileged else "INFO",
+        metadata={"role": new_user.role, "username": new_user.username}
     )
     AuditService.log(
         db, "REGISTER", f"User {new_user.username}", "SUCCESS", f"Registered with role {new_user.role}",
@@ -498,6 +516,7 @@ def auth_public_config():
     """Non-secret auth configuration for the login page."""
     return {
         "admin_self_registration": ALLOW_ADMIN_SELF_REGISTRATION,
+        "admin_registration_code_required": bool(ALLOW_ADMIN_SELF_REGISTRATION and ADMIN_REGISTRATION_CODE),
         "password_min_length": 8,
     }
 

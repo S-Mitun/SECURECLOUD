@@ -33,7 +33,7 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
-APP_VERSION = "3.1.0"
+APP_VERSION = "3.2.0"
 
 # ---------------------------------------------------------------------------
 # Environment detection
@@ -111,9 +111,11 @@ ACCESS_TOKEN_EXPIRE_MINUTES = _env_int("ACCESS_TOKEN_EXPIRE_MINUTES", 60 * 12)
 FILE_LINK_EXPIRE_MINUTES = _env_int("FILE_LINK_EXPIRE_MINUTES", 15)
 SHARE_ACCESS_EXPIRE_MINUTES = _env_int("SHARE_ACCESS_EXPIRE_MINUTES", 60)
 
-# Self-registration of ADMIN / SECURITY_ANALYST accounts. Off by default:
-# admins are seeded or promoted by an existing admin.
-ALLOW_ADMIN_SELF_REGISTRATION = _env_bool("ALLOW_ADMIN_SELF_REGISTRATION", False)
+# Self-registration of ADMIN / SECURITY_ANALYST accounts through the Admin portal.
+# On by default so evaluators can create their own admin account. Optionally
+# require an invite code (ADMIN_REGISTRATION_CODE), or turn it off entirely.
+ALLOW_ADMIN_SELF_REGISTRATION = _env_bool("ALLOW_ADMIN_SELF_REGISTRATION", True)
+ADMIN_REGISTRATION_CODE = _env_str("ADMIN_REGISTRATION_CODE", "")
 
 # One-time codes (2FA + password reset) are emailed when SMTP is configured.
 # Without SMTP, DEMO_INLINE_CODES returns the code in the API response so the

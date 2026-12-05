@@ -35,7 +35,7 @@ Content is never served straight from the database's file path. Every byte that 
 | Control | Implementation |
 |---|---|
 | **Sessions** | Every access token carries a `sid` bound to a `user_sessions` row. Logout, password reset, role change and SOC "terminate session" revoke it immediately. |
-| **Roles** | `USER`, `SECURITY_ANALYST`, `ADMIN`, enforced server-side. Self-registration only creates `USER` accounts. Admins promote via `PUT /api/soc/users/{id}/role`. Supabase tokens only gain roles from `app_metadata`, never the user-editable `user_metadata`. |
+| **Roles** | `USER`, `SECURITY_ANALYST`, `ADMIN`, enforced server-side. The Admin portal can register `ADMIN` accounts (`ALLOW_ADMIN_SELF_REGISTRATION`, optionally gated by `ADMIN_REGISTRATION_CODE`), and every admin sign-up is logged as a HIGH-severity `ADMIN_SELF_REGISTERED` event. Admins can also promote users via `PUT /api/soc/users/{id}/role`. Supabase tokens only gain roles from `app_metadata`, never the user-editable `user_metadata`. |
 | **2FA** | One-time codes are stored as keyed hashes, expire after 10 min, and are single-use. The 2FA-pending token cannot call the API. TOTP enrolment via `/api/auth/2fa/totp/*`. |
 | **File access** | Owner or admin only. Browser elements use 15-minute signed links (`/api/files/{id}/link`) bound to file + purpose, so the session token never appears in URLs. |
 | **Shares** | Passwords are verified server-side. Protected content requires the short-lived token `/verify` issues. Quarantined, confidential or deleted files are never served. |
@@ -118,7 +118,8 @@ All settings come from environment variables. See [`.env.example`](../.env.examp
 | `SMTP_HOST` … | unset | Email delivery for 2FA and reset codes |
 | `DEMO_INLINE_CODES` | `true` without SMTP | Show codes on screen (labelled demo mode) |
 | `SEED_DEMO_ACCOUNTS` | `true` | Create the demo admin and user |
-| `ALLOW_ADMIN_SELF_REGISTRATION` | `false` | Keep false |
+| `ALLOW_ADMIN_SELF_REGISTRATION` | `true` | Lets the Admin portal's Register tab create ADMIN accounts; `false` disables it |
+| `ADMIN_REGISTRATION_CODE` | unset | When set, admin sign-up requires this code (user sign-up is unaffected) |
 | `MAX_UPLOAD_SIZE_MB` | `100` | Per-file upload limit |
 | `METRICS_TOKEN` | unset | Bearer token required on `/metrics` when set |
 

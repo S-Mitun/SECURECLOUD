@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
@@ -25,6 +25,20 @@ export function Login() {
   const [loading, setLoading] = useState(false);
   const [totpPrompt, setTotpPrompt] = useState(null); // { email, user, temp_token, two_factor_code }
   const [totpCode, setTotpCode] = useState('');
+  // Server-side registration policy (GET /api/auth/config)
+  const [adminRegistration, setAdminRegistration] = useState({ allowed: false, codeRequired: false });
+  const [adminCode, setAdminCode] = useState('');
+
+  useEffect(() => {
+    authApi.getConfig()
+      .then(cfg => setAdminRegistration({
+        allowed: Boolean(cfg.admin_self_registration),
+        codeRequired: Boolean(cfg.admin_registration_code_required)
+      }))
+      .catch(() => {});
+  }, []);
+
+  const canRegisterHere = portal !== 'ADMIN' || adminRegistration.allowed;
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -101,7 +115,8 @@ export function Login() {
         username,
         email,
         password,
-        role: 'USER'
+        role: portal === 'ADMIN' ? 'ADMIN' : 'USER',
+        admin_code: portal === 'ADMIN' ? adminCode.trim() || null : null
       });
 
       showToast(`Account created! Welcome, ${res.user.username}.`, 'success');
@@ -183,7 +198,7 @@ export function Login() {
             </button>
             <button
               type="button"
-              onClick={() => { setPortal('ADMIN'); if (tab === 'register') setTab('login'); }}
+              onClick={() => { setPortal('ADMIN'); if (tab === 'register' && !adminRegistration.allowed) setTab('login'); }}
               className={`py-2 text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 ${
                 portal === 'ADMIN' ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
@@ -204,7 +219,7 @@ export function Login() {
             >
               Sign In
             </button>
-            {portal !== 'ADMIN' && (
+            {canRegisterHere && (
             <button
               onClick={() => setTab('register')}
               className={`flex-1 pb-2 text-xs font-bold uppercase tracking-wider border-b-2 transition ${
@@ -442,6 +457,29 @@ export function Login() {
               </div>
             </div>
 
+            {portal === 'ADMIN' && adminRegistration.codeRequired && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Administrator Registration Code</label>
+                <div className="relative">
+                  <input
+                    type="password"
+                    value={adminCode}
+                    onChange={(e) => setAdminCode(e.target.value)}
+                    placeholder="Code provided by the platform owner"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-hidden focus:border-sky-500"
+                    required
+                  />
+                  <Key className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                </div>
+              </div>
+            )}
+
+            {portal === 'ADMIN' && (
+              <p className="text-[11px] text-amber-300/90 bg-amber-950/30 border border-amber-500/30 rounded-lg px-3 py-2">
+                You are creating an <strong>Administrator</strong> account. It opens the SOC security center, and the sign-up is recorded in the audit log.
+              </p>
+            )}
+
             {/* Protection Indicator */}
             <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs text-slate-400 font-medium">
@@ -458,7 +496,7 @@ export function Login() {
               disabled={loading}
               className="btn-cyber w-full py-2.5 rounded-lg text-xs sm:text-sm font-bold flex items-center justify-center gap-2"
             >
-              {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Create Account'}
+              {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : (portal === 'ADMIN' ? 'Create Admin Account' : 'Create Account')}
             </button>
           </form>
         )}
