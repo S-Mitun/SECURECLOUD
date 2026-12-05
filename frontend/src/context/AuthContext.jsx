@@ -72,8 +72,8 @@ export function AuthProvider({ children }) {
     return res;
   };
 
-  const register = async ({ username, email, password, role = 'USER' }) => {
-    const res = await authApi.register({ username, email, password, role });
+  const register = async ({ username, email, password, role = 'USER', admin_code = null }) => {
+    const res = await authApi.register({ username, email, password, role, admin_code });
     setToken(res.access_token);
     setUser(res.user);
     sessionStorage.setItem('sc_token', res.access_token);

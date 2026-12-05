@@ -75,7 +75,8 @@ def test_live_telemetry_is_admin_only(client, user_headers, admin_headers):
 
 def test_auth_config_endpoint(client):
     body = client.get("/api/auth/config").json()
-    assert body["admin_self_registration"] is False
+    assert body["admin_self_registration"] is True
+    assert body["admin_registration_code_required"] is False
 
 
 def test_blank_env_values_fall_back_to_defaults(monkeypatch):

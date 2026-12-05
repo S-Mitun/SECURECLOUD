@@ -17,6 +17,7 @@ Most file-storage services simply save whatever you upload. SecureCloud inspects
 3. Upload the harmless test file [`suspicious_invoice_receipt.pdf.sh`](demo_test_files/suspicious_invoice_receipt.pdf.sh) from this repository. It pretends to be a PDF but is really a script. SecureCloud spots the trick, gives it a high threat score and puts it in **quarantine**, so it can't be opened or shared.
 4. Click the **Multi-Factor Risk Radar** button next to a file to see how it scored on each check. Administrators get a full **Security Details** report for every file in the admin portal.
 5. Share a clean file with a password and open the link in a private window: the file only opens after the right password is entered.
+6. **See the admin side:** on the sign-in page, switch to **Admin SOC Portal** and choose **Register** to create your own administrator account. The security center shows the quarantined file, the alert it raised, your activity in the audit log, and the one-click responses.
 
 The files in [`demo_test_files/`](demo_test_files) are safe to use. They only *look* suspicious.
 
@@ -32,7 +33,7 @@ The files in [`demo_test_files/`](demo_test_files) are safe to use. They only *l
 | 🔗 **Safe sharing** | Share links that expire, can require a password, can be view-only, and can be revoked at any time. |
 | 🔐 **Confidential vault** | Lock sensitive files with a PIN. They are encrypted, and too many wrong PIN attempts lock the file. |
 | 👤 **Account security** | Two-step sign-in with one-time codes, password reset, sessions that end when you log out, and protection against password-guessing. |
-| 🛰️ **Security center for admins** | A separate admin portal showing threats, user risk levels, suspicious activity, audit logs and active sessions, with one-click responses: quarantine a file, revoke links, block an address, require two-step sign-in, or suspend an account. |
+| 🛰️ **Security center for admins** | Admins can register their own account from the Admin portal. A separate admin portal showing threats, user risk levels, suspicious activity, audit logs and active sessions, with one-click responses: quarantine a file, revoke links, block an address, require two-step sign-in, or suspend an account. |
 
 ## Who it's for
 
@@ -88,7 +89,7 @@ Then open <http://127.0.0.1:8000>. Two demo accounts are created automatically:
 | User | `analyst@securecloud.com` | `UserPass123!` |
 | Admin | `admin@securecloud.com` | `AdminPass123!` |
 
-These defaults are for trying it on your own computer. Before putting a copy online, set your own passwords with the `DEMO_ADMIN_PASSWORD` and `DEMO_USER_PASSWORD` settings.
+These defaults are for trying it on your own computer. Before putting a copy online, set your own passwords with the `DEMO_ADMIN_PASSWORD` and `DEMO_USER_PASSWORD` settings. To limit who can create admin accounts, set `ADMIN_REGISTRATION_CODE` (an invite code) or `ALLOW_ADMIN_SELF_REGISTRATION=false`.
 
 Want your own online copy? Click **[Deploy to Render](https://render.com/deploy?repo=https://github.com/S-Mitun/SECURECLOUD)**. The free plan is enough.
 
