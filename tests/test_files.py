@@ -144,12 +144,13 @@ def test_active_content_is_sandboxed(client, new_user):
 def test_missing_bytes_are_reported_not_fabricated(client, clean_file, db):
     """Regression: missing files used to be silently replaced with generated placeholder content."""
     user, f, _ = clean_file
+    from backend.app.services.storage_service import delete_file_from_storage, load_file_bytes
     rec = db.query(FileRecord).filter(FileRecord.id == f["id"]).first()
-    path = rec.storage_path
-    os.remove(path)
+    assert delete_file_from_storage(rec.storage_path)
     assert client.get(f"/api/files/{f['id']}/view", headers=user.headers).status_code == 404
     assert client.get(f"/api/files/{f['id']}/download", headers=user.headers).status_code == 404
-    assert not os.path.exists(path)
+    db.expire_all()
+    assert load_file_bytes(db.query(FileRecord).filter(FileRecord.id == f["id"]).first(), db) is None
 
 
 def test_rename(client, clean_file):

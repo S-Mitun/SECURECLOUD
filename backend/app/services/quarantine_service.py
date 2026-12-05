@@ -34,11 +34,11 @@ class QuarantineService:
         quarantine_key = f"quarantine/{user_id}/{file_id}/{quarantine_filename}"
         if raw_bytes is not None:
             quarantine_dest = save_file_bytes(quarantine_key, raw_bytes)
-        elif file_path and os.path.exists(file_path):
-            with open(file_path, "rb") as fp:
-                quarantine_dest = save_file_bytes(quarantine_key, fp.read())
+        elif file_path:
+            from backend.app.services.storage_service import read_file_bytes, delete_file_from_storage
             try:
-                os.remove(file_path)
+                quarantine_dest = save_file_bytes(quarantine_key, read_file_bytes(file_path))
+                delete_file_from_storage(file_path)
             except Exception:
                 pass
 
@@ -64,9 +64,15 @@ class QuarantineService:
         if not entry or entry.status != "QUARANTINED":
             return False
 
-        if os.path.exists(entry.quarantine_path):
-            restore_dest = os.path.join(UPLOADS_DIR, f"restored_{os.path.basename(entry.quarantine_path)}")
-            shutil.move(entry.quarantine_path, restore_dest)
+        from backend.app.services.storage_service import read_file_bytes, save_file_bytes, delete_file_from_storage
+        try:
+            data = read_file_bytes(entry.quarantine_path)
+        except Exception:
+            data = None
+        if data is not None:
+            name = os.path.basename(str(entry.quarantine_path).replace("\\", "/"))
+            restore_dest = save_file_bytes(f"uploads/{entry.user_id}/{entry.file_id}/restored_{name}", data)
+            delete_file_from_storage(entry.quarantine_path)
             entry.quarantine_path = restore_dest
 
         entry.status = "RESTORED"
@@ -80,11 +86,9 @@ class QuarantineService:
         if not entry:
             return False
 
-        if entry.quarantine_path and os.path.exists(entry.quarantine_path):
-            try:
-                os.remove(entry.quarantine_path)
-            except Exception:
-                pass
+        if entry.quarantine_path:
+            from backend.app.services.storage_service import delete_file_from_storage
+            delete_file_from_storage(entry.quarantine_path)
 
         db.delete(entry)
         db.commit()

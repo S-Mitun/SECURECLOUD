@@ -189,7 +189,7 @@ def ensure_physical_file(file_rec: Any, db: Optional[Session] = None) -> str:
     if not file_rec:
         return ""
     stored = getattr(file_rec, "storage_path", None)
-    if not stored or str(stored).startswith("s3://"):
+    if not stored or str(stored).startswith(("s3://", "db://")):
         return ""
     current_path = resolve_storage_path(stored)
     if current_path and os.path.exists(current_path):
@@ -233,11 +233,28 @@ def read_file_bytes(storage_key_or_path: str) -> bytes:
     return provider.read_bytes(storage_key_or_path)
 
 
-def delete_file_from_storage(storage_key_or_path: str) -> bool:
-    """Deletes file bytes using active storage provider."""
+def delete_file_from_storage(storage_key_or_path: Optional[str]) -> bool:
+    """
+    Deletes file bytes wherever they live: the active provider (S3 / database / local)
+    and, for records written before a provider switch, the legacy local file.
+    """
+    if not storage_key_or_path:
+        return False
+    removed = False
+    if not str(storage_key_or_path).startswith(("s3://", "db://")):
+        local = resolve_storage_path(storage_key_or_path)
+        if local and os.path.exists(local):
+            try:
+                os.remove(local)
+                removed = True
+            except OSError:
+                pass
     from backend.app.services.object_storage import get_storage_provider
-    provider = get_storage_provider()
-    return provider.delete(storage_key_or_path)
+    try:
+        removed = get_storage_provider().delete(storage_key_or_path) or removed
+    except Exception:
+        pass
+    return removed
 
 
 def generate_file_presigned_url(storage_key_or_path: str, expires_in: int = 3600) -> Optional[str]:

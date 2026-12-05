@@ -185,6 +185,26 @@ def seed_default_users():
 _initialized = False
 
 
+def lock_down_postgres_tables():
+    """
+    Enables Row Level Security on every application table (Postgres only).
+
+    Hosted Postgres such as Supabase publishes the public schema through a REST
+    API; without RLS, anyone holding the project's public API key could read the
+    tables. The app connects as the tables' owner, which RLS does not restrict,
+    so this only closes the side door. Idempotent.
+    """
+    if IS_SQLITE:
+        return
+    from sqlalchemy import text
+    try:
+        with engine.begin() as conn:
+            for table in Base.metadata.sorted_tables:
+                conn.execute(text(f'ALTER TABLE "{table.name}" ENABLE ROW LEVEL SECURITY'))
+    except Exception as e:
+        logger.warning("Could not enable row level security: %s", type(e).__name__)
+
+
 def init_db():
     """Creates tables, applies lightweight SQLite column migrations, and seeds demo accounts. Idempotent."""
     global _initialized
@@ -192,6 +212,7 @@ def init_db():
         return
     from backend.app.models import models  # noqa: F401  (register all tables)
     Base.metadata.create_all(bind=engine)
+    lock_down_postgres_tables()
     ensure_schema_migrated()
     seed_default_users()
     _initialized = True

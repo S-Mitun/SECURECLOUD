@@ -6,7 +6,7 @@ Most file-storage services simply save whatever you upload. SecureCloud inspects
 
 ### 👉 Try it live: **[securecloud-xur0.onrender.com](https://securecloud-xur0.onrender.com)**
 
-> The demo runs on a free hosting plan. If nobody has used it for a while, the first page load can take up to a minute while the server wakes up. Demo data is cleared from time to time.
+> The demo runs on a free hosting plan. If nobody has used it for a while, the first page load can take up to a minute while the server wakes up. Your account and files are saved permanently.
 
 ---
 
@@ -65,7 +65,7 @@ SecureCloud is an educational and demonstration project, not a replacement for c
 
 - It analyses files **without running them**. It does not watch how a program behaves.
 - The antivirus-signature step only runs when a ClamAV server is connected. Otherwise the app says so and relies on the other checks.
-- On the free demo, files and accounts are not kept permanently.
+- Accounts and files are stored permanently in a PostgreSQL database. The free demo database holds about 500 MB in total, so keep test uploads small.
 
 ## Built with
 
