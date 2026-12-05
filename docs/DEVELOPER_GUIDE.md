@@ -71,7 +71,7 @@ Demo accounts are seeded automatically (configurable, see below). These are the 
 ### Delivery pipeline
 
 ```
- pull request ──► Backend tests (222) ──┐
+ pull request ──► Backend tests (231, SQLite + Postgres) ──┐
                   Dependency check      ├─► Docker image boot + smoke test ──► ✅ mergeable
                   Frontend build ───────┘
  merge to main ─► same gates ──► Render deploy hook (?ref=<exact SHA>) ──► wait until /health
@@ -100,7 +100,8 @@ Demo accounts are seeded automatically (configurable, see below). These are the 
 
 **Free-tier behaviour you should know about:**
 - The service sleeps after about 15 minutes idle. The first request wakes it (roughly 30–60 s).
-- The container disk is **ephemeral**. Without `DATABASE_URL`/`S3_*` the app runs on SQLite plus local storage that reset on each deploy or restart; demo accounts are re-seeded. For durable data, add a free Postgres ([Neon](https://neon.tech), or a *new* [Supabase](https://supabase.com) project) via `DATABASE_URL`, and a bucket ([Cloudflare R2](https://developers.cloudflare.com/r2/)) via `S3_*`.
+- The container disk is **ephemeral**, so durable state lives in Postgres. The live service uses a free [Supabase](https://supabase.com) project: set `DATABASE_URL` to its **Session pooler** connection string (Supabase → Connect → Session pooler, port 5432; Render's free plan has no IPv6, so the direct `db.<ref>.supabase.co` host won't work). With a Postgres `DATABASE_URL`, `STORAGE_BACKEND=auto` also stores file bytes in the database (`stored_objects` table), so accounts, files, versions, vault blobs and quarantine all survive restarts and redeploys with one setting. Without `DATABASE_URL` the app falls back to SQLite + local disk, which resets on each deploy.
+- Supabase free projects pause after 7 days with no activity. The daily *Live health* workflow queries the database, which keeps it active. The free database holds 500 MB in total, including stored files; `MAX_UPLOAD_SIZE_MB` caps each upload. For larger volumes, set `S3_*` (for example Cloudflare R2 or Supabase Storage's S3 endpoint) and file bytes go there instead.
 - One worker process: the in-memory rate limiter and telemetry counters assume a single instance.
 
 The same image also runs on Fly.io, Koyeb, Railway or plain `docker run -p 8000:8000 -e JWT_SECRET=... securecloud`.
@@ -113,8 +114,9 @@ All settings come from environment variables. See [`.env.example`](../.env.examp
 |---|---|---|
 | `ENVIRONMENT` | auto | `production` on Render/Fly/Koyeb/Railway, otherwise `development` |
 | `JWT_SECRET` | generated into `DATA_DIR/.jwt_secret` | Signs session and link tokens. **Set it in production.** |
-| `DATABASE_URL` | SQLite in `DATA_DIR` | Postgres URL for durable state |
-| `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_BUCKET` | unset | Object storage; local disk if unset |
+| `DATABASE_URL` | SQLite in `DATA_DIR` | Postgres URL for durable state (on Render + Supabase: the Session pooler URL) |
+| `STORAGE_BACKEND` | `auto` | Where file bytes live: `s3`, `database` (Postgres table `stored_objects`), or `local`. `auto` = S3 if configured, else database when `DATABASE_URL` is Postgres, else local |
+| `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_BUCKET` | unset | Optional S3-compatible object storage; takes precedence over database storage |
 | `SMTP_HOST` … | unset | Email delivery for 2FA and reset codes |
 | `DEMO_INLINE_CODES` | `true` without SMTP | Show codes on screen (labelled demo mode) |
 | `SEED_DEMO_ACCOUNTS` | `true` | Create the demo admin and user |
@@ -126,7 +128,9 @@ All settings come from environment variables. See [`.env.example`](../.env.examp
 ## Testing
 
 ```bash
-python -m pytest            # 222 tests, about 2 minutes
+python -m pytest            # 231 tests, about 2 minutes (SQLite)
+# The same suite against Postgres + database file storage, like production:
+TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/securecloud_test python -m pytest
 ```
 
 The suite (`tests/`) runs against a throwaway data directory and never touches your `securecloud.db`. It covers:
@@ -169,7 +173,7 @@ ml/               feature engineering, training, registry, trained models
 frontend/         React 19 SPA (Vite 8 + Tailwind 4)
 docs/             plain-language project overview guide (.docx)
 tests/            pytest regression suite
-scripts/          live smoke test, dataset/model/demo-fixture generators, DB init, Supabase SQL migration
+scripts/          live smoke test, dataset/model generators, SOC guide PDF generators, demo-fixture generator
 .github/          CI/CD + daily live-health workflows, Dependabot
 render.yaml       Render Blueprint      Dockerfile  production image
 ```
@@ -182,12 +186,12 @@ The app is feature-complete for its demo scope. These are the remaining steps, i
 - [ ] **Set a private `DEMO_ADMIN_PASSWORD`** (and `DEMO_USER_PASSWORD`) in Render → Environment. The defaults in this README are public.
 - [ ] **Add the `RENDER_DEPLOY_HOOK_URL` GitHub secret** so CI deploys and live-verifies each tested commit (today Render auto-deploys `main` and the CI deploy step is skipped).
 - [ ] **Enable "Allow auto-merge"** (Settings → General) and a branch protection rule on `main` requiring the CI / CD checks, so Dependabot PRs merge themselves once green.
-- [ ] **Durable data:** set `DATABASE_URL` to a new free Postgres (Neon, or a new Supabase project) and `S3_*` to a bucket (Cloudflare R2). Until then, files and accounts reset on every redeploy or restart.
+- [x] **Durable data:** Supabase Postgres (`DATABASE_URL`) holds both records and file bytes.
 - [ ] **Real email:** set `SMTP_*` and `DEMO_INLINE_CODES=false`, so 2FA and reset codes are emailed instead of shown on screen.
 - [ ] **Purge history:** the old SQLite DB and sample uploads (including `.exe` test files) are untracked but still in git history. Scrub them with `git filter-repo` if the repository should be clean.
 
 **Engineering follow-ups:**
-- [ ] Run the regression suite against Postgres in CI (a `services: postgres` job). Today it runs on SQLite, and the Postgres path is untested.
+- [x] The regression suite runs against Postgres 17 in CI (`Backend tests on Postgres`) as well as SQLite.
 - [ ] Run a ClamAV sidecar (for example a second Render service or `clamav/clamav` in Docker Compose) so signature scanning shows `AVAILABLE`.
 - [ ] Move rate limiting and counters to Redis before running more than one instance.
 - [ ] Add Alembic migrations in place of `create_all` + the SQLite column patcher.

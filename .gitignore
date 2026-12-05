@@ -50,3 +50,6 @@ Thumbs.db
 *.log
 .tempmediaStorage/
 scratch/
+
+# Local launcher state
+.securecloud_*.pid

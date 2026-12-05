@@ -61,7 +61,8 @@ services:
       - key: SMTP_FROM
         sync: false
 
-      # Durable state (optional but recommended)
+      # Durable state: Postgres for records AND file bytes (STORAGE_BACKEND=auto).
+      # On Supabase use the Session pooler URL (port 5432); Render free has no IPv6.
       - key: DATABASE_URL
         sync: false
       - key: S3_ENDPOINT

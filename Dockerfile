@@ -31,7 +31,7 @@ WORKDIR /app
 
 # libgomp1 is required by LightGBM at runtime
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libgomp1 \
+    && apt-get install -y --no-install-recommends libgomp1 libpq5 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY backend/requirements.txt ./backend/requirements.txt

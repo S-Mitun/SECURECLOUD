@@ -78,8 +78,13 @@ for _d in [DATA_DIR, STORAGE_DIR, UPLOADS_DIR, QUARANTINE_DIR, CONFIDENTIAL_DIR,
 # Database
 # ---------------------------------------------------------------------------
 DATABASE_URL = _env_str("DATABASE_URL", "").strip() or f"sqlite:///{(DATA_DIR / 'securecloud.db').as_posix()}"
-if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+# Normalise Postgres URLs to the psycopg 3 driver explicitly (SQLAlchemy's default
+# driver for a bare "postgresql://" differs between releases). Supabase, Neon and
+# Render all hand out "postgres://" or "postgresql://" URLs.
+for _prefix in ("postgres://", "postgresql://", "postgresql+psycopg2://"):
+    if DATABASE_URL.startswith(_prefix):
+        DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len(_prefix):]
+        break
 
 # ---------------------------------------------------------------------------
 # Security & JWT

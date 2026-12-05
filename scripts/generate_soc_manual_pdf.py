@@ -9,7 +9,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT, TA_JUSTIFY
 
 def build_soc_manual():
-    pdf_path = "SecureCloud_SOC_Operational_Guide_and_Incident_Playbooks.pdf"
+    pdf_path = "docs/SecureCloud_SOC_Operational_Guide_and_Incident_Playbooks.pdf"
     doc = SimpleDocTemplate(
         pdf_path,
         pagesize=letter,

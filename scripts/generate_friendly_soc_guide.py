@@ -9,7 +9,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT, TA_JUSTIFY
 
 def generate_friendly_guide():
-    pdf_path = "SecureCloud_Easy_SOC_Guide_With_Examples.pdf"
+    pdf_path = "docs/SecureCloud_Easy_SOC_Guide_With_Examples.pdf"
     doc = SimpleDocTemplate(
         pdf_path,
         pagesize=letter,
